@@ -1,0 +1,371 @@
+export const ru = {
+  // Navigation and Common
+  language: 'RU',
+  back: 'Назад',
+  next: 'Далее',
+  save: 'Сохранить',
+  cancel: 'Отмена',
+  delete: 'Удалить',
+  edit: 'Редактировать',
+  loading: 'Загрузка...',
+  error: 'Ошибка',
+  success: 'Успешно',
+  confirm: 'Подтвердить',
+  
+  // Home Page
+  home: {
+    title: 'Dara Game - лидер ИИ века',
+    description: 'Платформа по ИИ грамотности и профориентации для школ',
+    learnMore: 'Подробнее',
+    enterPin: 'Введите PIN игры',
+    connect: 'Подключиться',
+    enterPinCount: 'Введите PIN ({count}/6)',
+    createQuiz: 'Свой квиз'
+  },
+
+  // Authentication
+  auth: {
+    title: 'Добро пожаловать в DaraGame',
+    subtitle: 'Войдите, чтобы управлять своими викторинами и историей игр',
+    teacherAccount: 'Аккаунт учителя',
+    teacherAccountDescription: 'Создайте аккаунт для управления викторинами. В автономном режиме подтверждение email не требуется.',
+    signIn: 'Вход',
+    signUp: 'Регистрация',
+    email: 'Электронная почта',
+    emailPlaceholder: 'teacher@school.kz',
+    password: 'Пароль',
+    passwordPlaceholder: 'Введите пароль',
+    fullName: 'Полное имя',
+    fullNamePlaceholder: 'Ыбырай Алтынсарин',
+    school: 'Название школы (необязательно)',
+    schoolPlaceholder: 'Назарбаев Интеллектуальная школа',
+    signInButton: 'Войти',
+    signUpButton: 'Создать аккаунт',
+    registerPasswordPlaceholder: 'Создайте надёжный пароль',
+    passwordMinLength: 'Минимум 6 символов',
+    termsAgreement: 'Создавая аккаунт, вы соглашаетесь с нашими Условиями использования и Политикой конфиденциальности',
+    switchToSignUp: 'Нет аккаунта? Зарегистрируйтесь',
+    switchToSignIn: 'Уже есть аккаунт? Войдите',
+    signingIn: 'Вход...',
+    signingUp: 'Создание аккаунта...'
+  },
+
+  // Game History
+  history: {
+    title: 'История игр',
+    subtitle: 'Просмотрите прошлые игровые сессии и их результаты',
+    backToDashboard: 'Назад в панель',
+    totalSessions: 'Всего сессий',
+    gamesPlayed: 'Игр проведено',
+    totalPlayers: 'Всего игроков',
+    studentsParticipated: 'Студентов участвовало',
+    avgPlayers: 'Средн. игроков',
+    perSession: 'За сессию',
+    mostPopular: 'Самая популярная',
+    timesPlayed: 'раз сыграна',
+    recentSessions: 'Последние сессии',
+    detailedHistory: 'Подробная история всех ваших игровых сессий',
+    loading: 'Загрузка истории игр...',
+    noSessions: 'Пока нет игровых сессий',
+    noSessionsDesc: 'Начните создавать и проводить викторины, чтобы увидеть историю здесь.',
+    createFirstQuiz: 'Создать первую викторину',
+    quiz: 'Викторина',
+    dateTime: 'Дата и время',
+    players: 'Игроки',
+    duration: 'Длительность',
+    performance: 'Результаты',
+    difficulty: 'Сложность',
+    actions: 'Действия',
+    questions: 'вопросов',
+    top: 'Лучший',
+    avg: 'Средний',
+    viewAnalytics: 'Просмотреть аналитику',
+    downloadReport: 'Скачать отчет'
+  },
+
+  // Analytics
+  analytics: {
+    back: 'Назад',
+    players: 'участников',
+    share: 'Поделиться',
+    participants: 'Участники',
+    accuracy: 'Точность',
+    avgScore: 'Средний балл',
+    avgTime: 'Среднее время',
+    overview: 'Обзор',
+    questions: 'Вопросы',
+    students: 'Студенты',
+    performance: 'Производительность',
+    scoreDistribution: 'Распределение баллов',
+    scoreDistributionDesc: 'Как распределились результаты участников',
+    timeProgression: 'Динамика времени ответов',
+    timeProgressionDesc: 'Как менялось время ответов по ходу игры',
+    questionAnalysis: 'Анализ вопросов',
+    questionAnalysisDesc: 'Детальная статистика по каждому вопросу',
+    question: 'Вопрос',
+    correct: 'правильно',
+    topPerformers: 'Лучшие результаты',
+    topPerformersDesc: 'ТОП-5 участников по итогам игры',
+    points: 'баллов',
+    questionDifficulty: 'Сложность вопросов',
+    questionDifficultyDesc: 'Точность ответов по вопросам',
+    performanceSummary: 'Сводка результатов',
+    questionsTotal: 'Всего вопросов',
+    participantsTotal: 'Всего участников',
+    gameTime: 'Время игры',
+    topScore: 'Лучший результат',
+    completionRate: 'Процент завершения',
+    authError: 'Ошибка входа: ',
+    emailRequired: 'Email обязателен',
+    passwordRequired: 'Пароль обязателен',
+    nameRequired: 'Имя обязательно',
+    // Error messages
+    userNotFound: 'Пользователь не найден. Попробуйте зарегистрироваться.',
+    loginError: 'Ошибка входа. Проверьте данные или попробуйте зарегистрироваться.',
+    registrationError: 'Ошибка регистрации',
+    registrationRetry: 'Ошибка регистрации. Попробуйте еще раз.',
+    invalidCredentials: 'Неверный email или пароль',
+    invalidEmail: 'Пожалуйста, введите правильный адрес электронной почты',
+    passwordTooShort: 'Пароль должен содержать не менее 6 символов',
+    networkError: 'Ошибка подключения к серверу. Проверьте интернет-соединение.',
+    rateLimitError: 'Слишком много попыток входа. Подождите несколько минут.',
+    registrationSuggestion: '💡 Совет: Если у вас нет аккаунта, перейдите на вкладку "Регистрация"',
+    emailNotConfirmed: 'Email не подтвержден. Попытаемся исправить автоматически...',
+    emailConfirmed: 'Email подтвержден. Попробуйте войти снова.',
+    emailConfirmationFailed: 'Не удалось подтвердить email. Обратитесь к администратору.',
+    tooManyRequests: 'Слишком много попыток входа. Попробуйте позже.',
+    emailAlreadyExists: 'Пользователь с таким email уже существует',
+    signInAfterRegisterError: 'Регистрация прошла успешно, но не удалось автоматически войти. Пожалуйста, войдите вручную.',
+    // Saved accounts
+    savedAccounts: 'Сохраненные аккаунты',
+    savedAccountsDescription: 'Быстрый вход с ранее использованными аккаунтами',
+    useNewAccount: 'Использовать новый аккаунт',
+    backToSavedAccounts: '← Вернуться к сохраненным аккаунтам',
+  },
+
+  // Teacher Dashboard
+  dashboard: {
+    welcome: 'С возвращением, {name}! 👋',
+    subtitle: 'Управляйте своими викторинами и игровыми сессиями',
+    gameHistory: 'История игр',
+    howItWorks: 'Как работает синхронизация',
+    createFirstQuiz: 'Создайте свою первую викторину',
+    createFirstDescription: 'Начните создавать увлекательные викторины для ваших учеников. Используйте ИИ-помощника для генерации вопросов или создайте их с��мостоятельно.',
+    createQuizButton: 'Создать викторину',
+    myQuizzes: 'Мои викторины',
+    quizzesCount: '{count} {count, plural, one {викторина} few {викторины} many {викторин} other {викторин}} создано',
+    createNew: 'Создать новую',
+    stats: {
+      totalQuizzes: 'Викторины',
+      totalGames: 'Игры проведены',
+      totalStudents: 'Всего учеников',
+      averageScore: 'Средний балл'
+    }
+  },
+
+  // Quiz Management
+  quiz: {
+    title: 'Название',
+    description: 'Описание',
+    questions: 'Вопросы',
+    difficulty: 'Сложность',
+    tags: 'Теги',
+    estimatedTime: 'Примерное время',
+    play: 'Запустить',
+    deleteConfirm: 'Вы уверены, что хотите удалить викторину "{title}"? Это действие нельзя отменить.',
+    noQuestions: 'Викторина не содержит вопросов. Пожалуйста, отредактируйте викторину и добавьте вопросы.',
+    difficulties: {
+      Easy: 'Легкая',
+      Medium: 'Средняя',
+      Hard: 'Сложная'
+    }
+  },
+
+  // Create Quiz
+  createQuiz: {
+    title: 'Создать викторину',
+    editTitle: 'Редактировать вопросы',
+    subtitle: 'Добавьте вопросы или используйте ИИ-помощника для их генерации',
+    editSubtitle: 'Внесите изменения в вопросы викторины',
+    quizInfo: 'Информация о викторине',
+    quizInfoDescription: 'Укажите основную информацию о вашей викторине',
+    quizTitle: 'Название викторины',
+    quizTitleRequired: 'Название викторины *',
+    quizTitlePlaceholder: 'Введите название викторины...',
+    quizDescription: 'Описание (необязательно)',
+    quizDescriptionPlaceholder: 'Краткое описание викторины...',
+    saveChanges: 'Сохранить изменения',
+    saveQuiz: 'Сохранить викторину',
+    titleRequired: 'Укажите название викторины',
+    titleRequiredDescription: 'Название викторины обязательно для заполнения.',
+    noQuestionsWarning: 'Викторина без вопросов',
+    noQuestionsDescription: 'Добавьте хотя бы один вопрос перед сохранением викторины.',
+    quizSaved: 'Викторина сохранена!',
+    questionsAdded: '{count} {count, plural, one {вопрос} few {вопроса} many {вопросов} other {вопросов}} добавлено',
+    questionsTab: 'Вопросы ({count})',
+    aiTab: 'ИИ-помощник'
+  },
+
+  // Game Lobby
+  lobby: {
+    waitingForPlayers: 'Ожидание игроков...',
+    gamePin: 'PIN игры: {pin}',
+    playersJoined: 'Игроки присоединились',
+    startGame: 'Начать игру',
+    leaveGame: 'Выйти из игры',
+    waitingForHost: 'Ожидание учителя...',
+    configureGame: 'Настроить игру'
+  },
+
+  // Game Screen
+  game: {
+    question: 'Вопрос {current} из {total}',
+    timeRemaining: 'Осталось времени: {time}',
+    waitingForNext: 'Ожидание следующего вопроса...',
+    score: 'Очки: {score}',
+    streak: 'Серия: {streak}',
+    nextQuestion: 'Следующий вопрос',
+    endGame: 'Завершить игру',
+    waitingForAnswers: 'Ожидание ответов...',
+    showLeaderboard: 'Показать рейтинг',
+    allAnswered: 'Все ответили!',
+    playersAnswered: '{answered} из {total} ответили'
+  },
+
+  // Answer Feedback
+  answer: {
+    correct: 'Правильно!',
+    incorrect: 'Неправильно',
+    points: '+{points} очков',
+    noPoints: '0 очков',
+    correctAnswer: 'Правильный ответ: {answer}',
+    explanation: 'Пояснение',
+    waitingForOthers: 'Ваш ответ отправлен. Ждем результатов других игроков...',
+    answerSubmitted: 'Ответ отправлен'
+  },
+
+  // Join Game
+  joinGame: {
+    title: 'Присоединиться к игре',
+    enterPin: 'Введите PIN игры',
+    playerName: 'Ваше имя',
+    joinButton: 'Присоединиться',
+    joining: 'Присоединение...',
+    gameNotFound: 'Игра с таким PIN не найдена',
+    gameStarted: 'Игра уже началась',
+    nameTaken: 'Это имя уже занято'
+  },
+
+  // Leaderboard
+  leaderboard: {
+    title: 'Финальные результаты',
+    winner: 'Победитель!',
+    podium: 'Топ 3',
+    yourPosition: 'Ваша позиция: #{position}',
+    playAgain: 'Играть снова',
+    newGame: 'Новая игра',
+    returnHome: 'Вернуться на главную',
+    startOver: 'Начать сначала',
+    downloadResults: 'Скачать результаты',
+    shareResults: 'Поделиться',
+    questionLeaderboard: 'Промежуточный рейтинг',
+    continue: 'Продолжить',
+    nextQuestion: 'Следующий вопрос'
+  },
+
+  // Session Restore
+  sessionRestore: {
+    title: 'Восстановить сессию?',
+    description: 'Найдена незавершенная игра',
+    gameInfo: 'Игра: {title}',
+    pinInfo: 'PIN: {pin}',
+    playerInfo: 'Игрок: {name}',
+    restore: 'Восстановить',
+    newGame: 'Новая игра',
+    restoring: 'Восстановление...'
+  },
+
+  // Game History
+  history: {
+    title: 'История игр',
+    subtitle: 'Просмотрите прошлые игровые сессии и их результаты',
+    backToDashboard: 'Назад в панель',
+    totalSessions: 'Всего сессий',
+    gamesPlayed: 'Игр проведено',
+    totalPlayers: 'Всего игроков',
+    studentsParticipated: 'Студентов участвовало',
+    avgPlayers: 'Средн. игроков',
+    perSession: 'За сессию',
+    mostPopular: 'Самая популярная',
+    timesPlayed: 'раз сыграна',
+    recentSessions: 'Последние сессии',
+    detailedHistory: 'Подробная история всех ваших игровых сессий',
+    loading: 'Загрузка истории игр...',
+    noSessions: 'Пока нет игровых сессий',
+    noSessionsDesc: 'Начните создавать и проводить викторины, чтобы увидеть историю здесь.',
+    createFirstQuiz: 'Создать первую викторину',
+    quiz: 'Викторина',
+    dateTime: 'Дата и время',
+    players: 'Игроки',
+    duration: 'Длительность',
+    performance: 'Результаты',
+    difficulty: 'Сложность',
+    actions: 'Действия',
+    questions: 'вопросов',
+    top: 'Лучший',
+    avg: 'Средний',
+    viewAnalytics: 'Просмотреть аналитику',
+    downloadReport: 'Скачать отчет',
+    noGames: 'Игр пока не проведено',
+    playersCount: '{count} игроков',
+    viewDetails: 'Подробнее'
+  },
+
+  // Analytics
+  analytics: {
+    back: 'Назад',
+    share: 'Поделиться',
+    participants: 'Участники',
+    accuracy: 'Точность',
+    avgScore: 'Средний балл',
+    avgTime: 'Среднее время',
+    overview: 'Обзор',
+    questions: 'Вопросы',
+    students: 'Студенты',
+    performance: 'Производительность',
+    scoreDistribution: 'Распределение баллов',
+    scoreDistributionDesc: 'Как распределились результаты участников',
+    timeProgression: 'Динамика времени ответов',
+    timeProgressionDesc: 'Как менялось время ответов по ходу игры',
+    questionAnalysis: 'Анализ вопросов',
+    questionAnalysisDesc: 'Детальная статистика по каждому вопросу',
+    question: 'Вопрос',
+    correct: 'правильно',
+    topPerformers: 'Лучшие результаты',
+    topPerformersDesc: 'ТОП-5 участников по итогам игры',
+    points: 'баллов',
+    questionDifficulty: 'Сложность вопросов',
+    questionDifficultyDesc: 'Точность ответов по вопросам',
+    performanceSummary: 'Сводка результатов',
+    questionsTotal: 'Всего вопросов',
+    participantsTotal: 'Всего участников',
+    gameTime: 'Время игры',
+    topScore: 'Лучший результат',
+    completionRate: 'Процент завершения',
+    players: 'участников'
+  },
+
+  // Errors and Messages
+  errors: {
+    offline: 'Сервер временно недоступен. Запустить игру в автономном режиме?',
+    offlineWarning: '⚠️ В автономном режиме:\n• Студенты не смогут присоединиться\n• Нет real-time синхронизации\n• Результаты не сохранятся на сервере',
+    authenticationError: 'Ошибка аутентификации. Пожалуйста, войдите в систему заново.',
+    networkError: 'Не удалось запустить игру. Проверьте подключение к интернету.',
+    noPlayersError: 'Невозможно начать игру - никто не присоединился. Подождите, пока ученики войдут в игру.',
+    sessionExpired: 'Сессия истекла. Пожалуйста, войдите в систему заново.',
+    gameNotFound: 'Игра не найдена на сер��ере',
+    playerNotInGame: 'Вы больше не участвуете в этой игре',
+    gameFinished: 'Игра больше не активна',
+    restoreError: 'Не удалось восстановить сессию. Игра могла быть завершена.'
+  }
+};

@@ -1,0 +1,371 @@
+export const en = {
+  // Navigation and Common
+  language: 'EN',
+  back: 'Back',
+  next: 'Next',
+  save: 'Save',
+  cancel: 'Cancel',
+  delete: 'Delete',
+  edit: 'Edit',
+  loading: 'Loading...',
+  error: 'Error',
+  success: 'Success',
+  confirm: 'Confirm',
+  
+  // Home Page
+  home: {
+    title: 'Dara Game - leader of the AI era',
+    description: 'AI literacy and career guidance platform for schools',
+    learnMore: 'Learn More',
+    enterPin: 'Enter Game PIN',
+    connect: 'Connect',
+    enterPinCount: 'Enter PIN ({count}/6)',
+    createQuiz: 'Create Quiz'
+  },
+
+  // Authentication
+  auth: {
+    title: 'Welcome to DaraGame',
+    subtitle: 'Sign in to manage your quizzes and game history',
+    teacherAccount: 'Teacher Account',
+    teacherAccountDescription: 'Create an account to manage quizzes. In offline mode, email confirmation is not required.',
+    signIn: 'Sign In',
+    signUp: 'Sign Up',
+    email: 'Email',
+    emailPlaceholder: 'teacher@school.com',
+    password: 'Password',
+    passwordPlaceholder: 'Enter your password',
+    fullName: 'Full Name',
+    fullNamePlaceholder: 'Ybyrrai Altynsarin',
+    school: 'School Name (optional)',
+    schoolPlaceholder: 'Nazarbayev Intellectual School',
+    signInButton: 'Sign In',
+    signUpButton: 'Create Account',
+    registerPasswordPlaceholder: 'Create a secure password',
+    passwordMinLength: 'Minimum 6 characters',
+    termsAgreement: 'By creating an account, you agree to our Terms of Service and Privacy Policy',
+    switchToSignUp: 'Don\'t have an account? Sign up',
+    switchToSignIn: 'Already have an account? Sign in',
+    signingIn: 'Signing in...',
+    signingUp: 'Creating account...'
+  },
+
+  // Game History
+  history: {
+    title: 'Game History',
+    subtitle: 'Review your past quiz sessions and their results',
+    backToDashboard: 'Back to Dashboard',
+    totalSessions: 'Total Sessions',
+    gamesPlayed: 'Games Played',
+    totalPlayers: 'Total Players',
+    studentsParticipated: 'Students Participated',
+    avgPlayers: 'Avg. Players',
+    perSession: 'Per Session',
+    mostPopular: 'Most Popular',
+    timesPlayed: 'times played',
+    recentSessions: 'Recent Sessions',
+    detailedHistory: 'Detailed history of all your quiz sessions',
+    loading: 'Loading your game history...',
+    noSessions: 'No game sessions yet',
+    noSessionsDesc: 'Start creating and playing quizzes to see your history here.',
+    createFirstQuiz: 'Create Your First Quiz',
+    quiz: 'Quiz',
+    dateTime: 'Date & Time',
+    players: 'Players',
+    duration: 'Duration',
+    performance: 'Performance',
+    difficulty: 'Difficulty',
+    actions: 'Actions',
+    questions: 'questions',
+    top: 'Top',
+    avg: 'Avg',
+    viewAnalytics: 'View Analytics',
+    downloadReport: 'Download Report'
+  },
+
+  // Analytics
+  analytics: {
+    back: 'Back',
+    players: 'participants',
+    share: 'Share',
+    participants: 'Participants',
+    accuracy: 'Accuracy',
+    avgScore: 'Average Score',
+    avgTime: 'Average Time',
+    overview: 'Overview',
+    questions: 'Questions',
+    students: 'Students',
+    performance: 'Performance',
+    scoreDistribution: 'Score Distribution',
+    scoreDistributionDesc: 'How participant results were distributed',
+    timeProgression: 'Answer Time Progression',
+    timeProgressionDesc: 'How answer times changed during the game',
+    questionAnalysis: 'Question Analysis',
+    questionAnalysisDesc: 'Detailed statistics for each question',
+    question: 'Question',
+    correct: 'correct',
+    topPerformers: 'Top Performers',
+    topPerformersDesc: 'Top 5 participants by game results',
+    points: 'points',
+    questionDifficulty: 'Question Difficulty',
+    questionDifficultyDesc: 'Answer accuracy by questions',
+    performanceSummary: 'Performance Summary',
+    questionsTotal: 'Total Questions',
+    participantsTotal: 'Total Participants',
+    gameTime: 'Game Time',
+    topScore: 'Top Score',
+    completionRate: 'Completion Rate',
+    authError: 'Login error: ',
+    emailRequired: 'Email is required',
+    passwordRequired: 'Password is required',
+    nameRequired: 'Name is required',
+    // Error messages
+    userNotFound: 'User not found. Try registering.',
+    loginError: 'Login error. Check your credentials or try registering.',
+    registrationError: 'Registration error',
+    registrationRetry: 'Registration error. Please try again.',
+    invalidCredentials: 'Invalid email or password',
+    invalidEmail: 'Please enter a valid email address',
+    passwordTooShort: 'Password must be at least 6 characters long',
+    networkError: 'Network connection error. Please check your internet connection.',
+    rateLimitError: 'Too many login attempts. Please wait a few minutes.',
+    registrationSuggestion: '💡 Tip: If you don\'t have an account, go to "Sign Up" tab',
+    emailNotConfirmed: 'Email not confirmed. Trying to fix automatically...',
+    emailConfirmed: 'Email confirmed. Please try signing in again.',
+    emailConfirmationFailed: 'Failed to confirm email. Please contact administrator.',
+    tooManyRequests: 'Too many login attempts. Please try again later.',
+    emailAlreadyExists: 'User with this email already exists',
+    signInAfterRegisterError: 'Registration successful, but automatic sign-in failed. Please sign in manually.',
+    // Saved accounts
+    savedAccounts: 'Saved Accounts',
+    savedAccountsDescription: 'Quick sign-in with previously used accounts',
+    useNewAccount: 'Use new account',
+    backToSavedAccounts: '← Back to saved accounts',
+  },
+
+  // Teacher Dashboard
+  dashboard: {
+    welcome: 'Welcome back, {name}! 👋',
+    subtitle: 'Manage your quizzes and game sessions',
+    gameHistory: 'Game History',
+    howItWorks: 'How synchronization works',
+    createFirstQuiz: 'Create your first quiz',
+    createFirstDescription: 'Start creating engaging quizzes for your students. Use AI assistant to generate questions or create them yourself.',
+    createQuizButton: 'Create Quiz',
+    myQuizzes: 'My Quizzes',
+    quizzesCount: '{count} {count, plural, one {quiz} other {quizzes}} created',
+    createNew: 'Create New',
+    stats: {
+      totalQuizzes: 'Quizzes',
+      totalGames: 'Games Played',
+      totalStudents: 'Total Students',
+      averageScore: 'Average Score'
+    }
+  },
+
+  // Quiz Management
+  quiz: {
+    title: 'Title',
+    description: 'Description',
+    questions: 'Questions',
+    difficulty: 'Difficulty',
+    tags: 'Tags',
+    estimatedTime: 'Estimated Time',
+    play: 'Play',
+    deleteConfirm: 'Are you sure you want to delete the quiz "{title}"? This action cannot be undone.',
+    noQuestions: 'The quiz contains no questions. Please edit the quiz and add questions.',
+    difficulties: {
+      Easy: 'Easy',
+      Medium: 'Medium',
+      Hard: 'Hard'
+    }
+  },
+
+  // Create Quiz
+  createQuiz: {
+    title: 'Create Quiz',
+    editTitle: 'Edit Questions',
+    subtitle: 'Add questions or use AI assistant to generate them',
+    editSubtitle: 'Make changes to quiz questions',
+    quizInfo: 'Quiz Information',
+    quizInfoDescription: 'Provide basic information about your quiz',
+    quizTitle: 'Quiz Title',
+    quizTitleRequired: 'Quiz Title *',
+    quizTitlePlaceholder: 'Enter quiz title...',
+    quizDescription: 'Description (optional)',
+    quizDescriptionPlaceholder: 'Brief quiz description...',
+    saveChanges: 'Save Changes',
+    saveQuiz: 'Save Quiz',
+    titleRequired: 'Provide quiz title',
+    titleRequiredDescription: 'Quiz title is required.',
+    noQuestionsWarning: 'Quiz without questions',
+    noQuestionsDescription: 'Add at least one question before saving the quiz.',
+    quizSaved: 'Quiz saved!',
+    questionsAdded: '{count} {count, plural, one {question} other {questions}} added',
+    questionsTab: 'Questions ({count})',
+    aiTab: 'AI Assistant'
+  },
+
+  // Game Lobby
+  lobby: {
+    waitingForPlayers: 'Waiting for players...',
+    gamePin: 'Game PIN: {pin}',
+    playersJoined: 'Players joined',
+    startGame: 'Start Game',
+    leaveGame: 'Leave Game',
+    waitingForHost: 'Waiting for teacher...',
+    configureGame: 'Configure Game'
+  },
+
+  // Game Screen
+  game: {
+    question: 'Question {current} of {total}',
+    timeRemaining: 'Time remaining: {time}',
+    waitingForNext: 'Waiting for next question...',
+    score: 'Score: {score}',
+    streak: 'Streak: {streak}',
+    nextQuestion: 'Next Question',
+    endGame: 'End Game',
+    waitingForAnswers: 'Waiting for answers...',
+    showLeaderboard: 'Show Leaderboard',
+    allAnswered: 'Everyone answered!',
+    playersAnswered: '{answered} of {total} answered'
+  },
+
+  // Answer Feedback
+  answer: {
+    correct: 'Correct!',
+    incorrect: 'Incorrect',
+    points: '+{points} points',
+    noPoints: '0 points',
+    correctAnswer: 'Correct answer: {answer}',
+    explanation: 'Explanation',
+    waitingForOthers: 'Your answer has been submitted. Waiting for other players\' results...',
+    answerSubmitted: 'Answer submitted'
+  },
+
+  // Join Game
+  joinGame: {
+    title: 'Join Game',
+    enterPin: 'Enter Game PIN',
+    playerName: 'Your Name',
+    joinButton: 'Join',
+    joining: 'Joining...',
+    gameNotFound: 'Game with this PIN not found',
+    gameStarted: 'Game has already started',
+    nameTaken: 'This name is already taken'
+  },
+
+  // Leaderboard
+  leaderboard: {
+    title: 'Final Results',
+    winner: 'Winner!',
+    podium: 'Top 3',
+    yourPosition: 'Your position: #{position}',
+    playAgain: 'Play Again',
+    newGame: 'New Game',
+    returnHome: 'Return Home',
+    startOver: 'Start Over',
+    downloadResults: 'Download Results',
+    shareResults: 'Share Results',
+    questionLeaderboard: 'Intermediate Results',
+    continue: 'Continue',
+    nextQuestion: 'Next Question'
+  },
+
+  // Session Restore
+  sessionRestore: {
+    title: 'Restore session?',
+    description: 'Found unfinished game',
+    gameInfo: 'Game: {title}',
+    pinInfo: 'PIN: {pin}',
+    playerInfo: 'Player: {name}',
+    restore: 'Restore',
+    newGame: 'New Game',
+    restoring: 'Restoring...'
+  },
+
+  // Game History
+  history: {
+    title: 'Game History',
+    subtitle: 'View past game sessions and their results',
+    backToDashboard: 'Back to Dashboard',
+    totalSessions: 'Total Sessions',
+    gamesPlayed: 'Games Played',
+    totalPlayers: 'Total Players',
+    studentsParticipated: 'Students Participated',
+    avgPlayers: 'Avg. Players',
+    perSession: 'Per Session',
+    mostPopular: 'Most Popular',
+    timesPlayed: 'times played',
+    recentSessions: 'Recent Sessions',
+    detailedHistory: 'Detailed history of all your game sessions',
+    loading: 'Loading game history...',
+    noSessions: 'No game sessions yet',
+    noSessionsDesc: 'Start creating and hosting quizzes to see history here.',
+    createFirstQuiz: 'Create First Quiz',
+    quiz: 'Quiz',
+    dateTime: 'Date & Time',
+    players: 'Players',
+    duration: 'Duration',
+    performance: 'Performance',
+    difficulty: 'Difficulty',
+    actions: 'Actions',
+    questions: 'questions',
+    top: 'Top',
+    avg: 'Average',
+    viewAnalytics: 'View Analytics',
+    downloadReport: 'Download Report',
+    noGames: 'No games played yet',
+    playersCount: '{count} players',
+    viewDetails: 'View Details'
+  },
+
+  // Analytics
+  analytics: {
+    back: 'Back',
+    share: 'Share',
+    participants: 'Participants',
+    accuracy: 'Accuracy',
+    avgScore: 'Average Score',
+    avgTime: 'Average Time',
+    overview: 'Overview',
+    questions: 'Questions',
+    students: 'Students',
+    performance: 'Performance',
+    scoreDistribution: 'Score Distribution',
+    scoreDistributionDesc: 'How participant results were distributed',
+    timeProgression: 'Response Time Progression',
+    timeProgressionDesc: 'How response times changed throughout the game',
+    questionAnalysis: 'Question Analysis',
+    questionAnalysisDesc: 'Detailed statistics for each question',
+    question: 'Question',
+    correct: 'correct',
+    topPerformers: 'Top Performers',
+    topPerformersDesc: 'TOP-5 participants by game results',
+    points: 'points',
+    questionDifficulty: 'Question Difficulty',
+    questionDifficultyDesc: 'Answer accuracy by questions',
+    performanceSummary: 'Performance Summary',
+    questionsTotal: 'Total Questions',
+    participantsTotal: 'Total Participants',
+    gameTime: 'Game Time',
+    topScore: 'Top Score',
+    completionRate: 'Completion Rate',
+    players: 'participants'
+  },
+
+  // Errors and Messages
+  errors: {
+    offline: 'Server temporarily unavailable. Start game in offline mode?',
+    offlineWarning: '⚠️ In offline mode:\n• Students won\'t be able to join\n• No real-time synchronization\n• Results won\'t be saved to server',
+    authenticationError: 'Authentication error. Please sign in again.',
+    networkError: 'Could not start game. Check your internet connection.',
+    noPlayersError: 'Cannot start game - no one has joined. Wait for students to enter the game.',
+    sessionExpired: 'Session expired. Please sign in again.',
+    gameNotFound: 'Game not found on server',
+    playerNotInGame: 'You are no longer participating in this game',
+    gameFinished: 'Game is no longer active',
+    restoreError: 'Could not restore session. Game may have been completed.'
+  }
+};

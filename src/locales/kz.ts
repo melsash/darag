@@ -1,0 +1,371 @@
+export const kz = {
+  // Navigation and Common
+  language: 'KZ',
+  back: 'Артқа',
+  next: 'Келесі',
+  save: 'Сақтау',
+  cancel: 'Болдырмау',
+  delete: 'Өшіру',
+  edit: 'Өзгерту',
+  loading: 'Жүктелуде...',
+  error: 'Қате',
+  success: 'Сәтті',
+  confirm: 'Растау',
+  
+  // Home Page
+  home: {
+    title: 'Dara Game - ЖИ дәуірінің көшбасшысы',
+    description: 'Мектептер үшін ЖИ сауаттылығы мен кәсіби бағдар беру платформасы',
+    learnMore: 'Толығырақ',
+    enterPin: 'Ойын PIN-ін енгізіңіз',
+    connect: 'Қосылу',
+    enterPinCount: 'PIN енгізіңіз ({count}/6)',
+    createQuiz: 'Жаңа куиз'
+  },
+
+  // Authentication
+  auth: {
+    title: 'DaraGame-ге қош келдіңіз',
+    subtitle: 'Викториналарыңыз бен ойын тарихын басқару үшін кіріңіз',
+    teacherAccount: 'Мұғалім аккаунты',
+    teacherAccountDescription: 'Викториналарды басқару үшін аккаунт жасаңыз. Дербес режимде email растау қажет емес.',
+    signIn: 'Кіру',
+    signUp: 'Тіркелу',
+    email: 'Электрондық пошта',
+    emailPlaceholder: 'teacher@school.kz',
+    password: 'Құпия сөз',
+    passwordPlaceholder: 'Құпия сөзді енгізіңіз',
+    fullName: 'Толық аты-жөні',
+    fullNamePlaceholder: 'Ыбырай Алтынсарин',
+    school: 'Мектеп атауы (қосымша)',
+    schoolPlaceholder: 'Назарбаев Зияткерлік мектебі',
+    signInButton: 'Кіру',
+    signUpButton: 'Аккаунт жасау',
+    registerPasswordPlaceholder: 'Сенімді құпия сөз жасаңыз',
+    passwordMinLength: 'Кемінде 6 таңба',
+    termsAgreement: 'Аккаунт жасау арқылы сіз біздің Қолдану шарттары мен Құпиялылық саясатымызға келісесіз',
+    switchToSignUp: 'Аккаунт жоқ па? Тіркеліңіз',
+    switchToSignIn: 'Аккаунт бар ма? Кіріңіз',
+    signingIn: 'Кірілуде...',
+    signingUp: 'Аккаунт жасалуда...'
+  },
+
+  // Game History
+  history: {
+    title: 'Ойын тарихы',
+    subtitle: 'Өткен ойын сессияларын және олардың нәтижелерін қараңыз',
+    backToDashboard: 'Панельге қайту',
+    totalSessions: 'Барлық сессия',
+    gamesPlayed: 'Ойын өткізілді',
+    totalPlayers: 'Барлық ойыншы',
+    studentsParticipated: 'Студент қатысты',
+    avgPlayers: 'Орташа ойыншы',
+    perSession: 'Сессия үшін',
+    mostPopular: 'Ең танымал',
+    timesPlayed: 'рет ойналды',
+    recentSessions: 'Соңғы сессиялар',
+    detailedHistory: 'Барлық ойын сессияларыңыздың толық тарихы',
+    loading: 'Ойын тарихы жүктелуде...',
+    noSessions: 'Әзірше ойын сессиялары жоқ',
+    noSessionsDesc: 'Тарихты көру үшін викториналар жасау мен өткізуді бастаңыз.',
+    createFirstQuiz: 'Алғашқы викторина жасау',
+    quiz: 'Викторина',
+    dateTime: 'Күні мен уақыты',
+    players: 'Ойыншылар',
+    duration: 'Ұзақтығы',
+    performance: 'Нәтижелер',
+    difficulty: 'Қиындық',
+    actions: 'Әрекеттер',
+    questions: 'сұрақ',
+    top: 'Ең жақсы',
+    avg: 'Орташа',
+    viewAnalytics: 'Аналитиканы көру',
+    downloadReport: 'Есепті жүктеу'
+  },
+
+  // Analytics
+  analytics: {
+    back: 'Артқа',
+    players: 'қатысушы',
+    share: 'Бөлісу',
+    participants: 'Қатысушылар',
+    accuracy: 'Дәлдік',
+    avgScore: 'Орташа ұпай',
+    avgTime: 'Орташа уақыт',
+    overview: 'Шолу',
+    questions: 'Сұрақтар',
+    students: 'Студенттер',
+    performance: 'Өнімділік',
+    scoreDistribution: 'Ұпай бөлінуі',
+    scoreDistributionDesc: 'Қатысушылардың нәтижелері қалай бөлінді',
+    timeProgression: 'Жауап уақытының динамикасы',
+    timeProgressionDesc: 'Ойын барысында жауап уақыты қалай өзгерді',
+    questionAnalysis: 'Сұрақтарды талдау',
+    questionAnalysisDesc: 'Әр сұрақ бойынша толық статистика',
+    question: 'Сұрақ',
+    correct: 'дұрыс',
+    topPerformers: 'Ең жақсы нәтижелер',
+    topPerformersDesc: 'Ойын қорытындысы бойынша топ-5 қатысушы',
+    points: 'ұпай',
+    questionDifficulty: 'Сұрақтардың қиындығы',
+    questionDifficultyDesc: 'Сұрақтар бойынша жауаптардың дәлдігі',
+    performanceSummary: 'Нәтижелер қорытындысы',
+    questionsTotal: 'Барлық сұрақ',
+    participantsTotal: 'Барлық қатысушы',
+    gameTime: 'Ойын уақыты',
+    topScore: 'Ең жақсы нәтиже',
+    completionRate: 'Аяқтау пайызы',
+    authError: 'Кіру қатесі: ',
+    emailRequired: 'Email міндетті',
+    passwordRequired: 'Құпия сөз міндетті',
+    nameRequired: 'Аты-жөні міндетті',
+    // Error messages
+    userNotFound: 'Пайдаланушы табылмады. Тіркелуді көріңіз.',
+    loginError: 'Кіру қатесі. Деректерді тексеріңіз немесе тіркелуді көріңіз.',
+    registrationError: 'Тіркелу қатесі',
+    registrationRetry: 'Тіркелу қатесі. Қайта көріңіз.',
+    invalidCredentials: 'Дұрыс емес email немесе құпия сөз',
+    invalidEmail: 'Дұрыс email мекенжайын енгізіңіз',
+    passwordTooShort: 'Құпия сөз кемінде 6 таңба болуы керек',
+    networkError: 'Желі қосылым қатесі. Интернет қосылымын тексеріңіз.',
+    rateLimitError: 'Тым көп кіру әрекеті. Бірнеше минут күтіңіз.',
+    registrationSuggestion: '💡 Кеңес: Аккаунтыңыз жоқ болса, "Тіркелу" бетіне өтіңіз',
+    emailNotConfirmed: 'Email расталмаған. Автоматты түзетуге тырысамыз...',
+    emailConfirmed: 'Email расталды. Қайта кіруді көріңіз.',
+    emailConfirmationFailed: 'Email растау мүмкін болмады. Әкімшіге хабарласыңыз.',
+    tooManyRequests: 'Тым көп кіру әрекеті. Кейінірек көріңіз.',
+    emailAlreadyExists: 'Бұл email-мен пайдаланушы бар',
+    signInAfterRegisterError: 'Тіркелу сәтті болды, бірақ автоматты кіру қатесі. Қолмен кіруді көріңіз.',
+    // Saved accounts
+    savedAccounts: 'Сақталған аккаунттар',
+    savedAccountsDescription: 'Бұрын пайдаланылған аккаунттармен жылдам кіру',
+    useNewAccount: 'Жаңа аккаунт пайдалану',
+    backToSavedAccounts: '← Сақталған аккаунттарға оралу',
+  },
+
+  // Teacher Dashboard
+  dashboard: {
+    welcome: 'Қайтып келуіңізбен, {name}! 👋',
+    subtitle: 'Викториналарыңыз бен ойын сессияларыңызды басқарыңыз',
+    gameHistory: 'Ойындар тарихы',
+    howItWorks: 'Синхронизация қалай жұмыс істейді',
+    createFirstQuiz: 'Бірінші викториланы жасаңыз',
+    createFirstDescription: 'Оқушыларыңызға арналған қызықты викториналар жасауды бастаңыз. Сұрақтарды генерациялау үшін AI көмекшісін пайдаланыңыз немесе өзіңіз жасаңыз.',
+    createQuizButton: 'Викторина жасау',
+    myQuizzes: 'Менің викториналарым',
+    quizzesCount: '{count} викторина жасалды',
+    createNew: 'Жаңасын жасау',
+    stats: {
+      totalQuizzes: 'Викториналар',
+      totalGames: 'Ойындар өткізілді',
+      totalStudents: 'Барлық оқушылар',
+      averageScore: 'Орташа балл'
+    }
+  },
+
+  // Quiz Management
+  quiz: {
+    title: 'Атауы',
+    description: 'Сипаттамасы',
+    questions: 'Сұрақтар',
+    difficulty: 'Қиындығы',
+    tags: 'Тегтер',
+    estimatedTime: 'Болжалды уақыт',
+    play: 'Бастау',
+    deleteConfirm: '"{title}" викторинасын өшіруге сенімдісіз бе? Бұл әрекетті кері қайтаруға болмайды.',
+    noQuestions: 'Викторинада сұрақтар жоқ. Викторинаны өңдеп, сұрақтар қосыңыз.',
+    difficulties: {
+      Easy: 'Оңай',
+      Medium: 'Орташа',
+      Hard: 'Қиын'
+    }
+  },
+
+  // Create Quiz
+  createQuiz: {
+    title: 'Викторина жасау',
+    editTitle: 'Сұрақтарды өзгерту',
+    subtitle: 'Сұрақтар қосыңыз немесе олардыгенерациялау үшін AI көмекшісін пайдаланыңыз',
+    editSubtitle: 'Викторина сұрақтарына өзгерістер енгізіңіз',
+    quizInfo: 'Викторина туралы ақпарат',
+    quizInfoDescription: 'Викториналыңыз туралы негізгі ақпаратты көрсетіңіз',
+    quizTitle: 'Викторина атауы',
+    quizTitleRequired: 'Викторина атауы *',
+    quizTitlePlaceholder: 'Викторина атауын енгізіңіз...',
+    quizDescription: 'Сипаттамасы (қосымша)',
+    quizDescriptionPlaceholder: 'Викториналы қысқаша сипаттау...',
+    saveChanges: 'Өзгерістерді сақтау',
+    saveQuiz: 'Викторинаны сақтау',
+    titleRequired: 'Викторина атауын көрсетіңіз',
+    titleRequiredDescription: 'Викторина атауы міндетті.',
+    noQuestionsWarning: 'Сұрақсыз викторина',
+    noQuestionsDescription: 'Викторинаны сақтау алдында кемінде бір сұрақ қосыңыз.',
+    quizSaved: 'Викторина сақталды!',
+    questionsAdded: '{count} сұрақ қосылды',
+    questionsTab: 'Сұрақтар ({count})',
+    aiTab: 'AI көмекшісі'
+  },
+
+  // Game Lobby
+  lobby: {
+    waitingForPlayers: 'Ойыншыларды күту...',
+    gamePin: 'Ойын PIN-і: {pin}',
+    playersJoined: 'Ойыншылар қосылды',
+    startGame: 'Ойынды бастау',
+    leaveGame: 'Ойыннан шығу',
+    waitingForHost: 'Мұғалімді күту...',
+    configureGame: 'Ойынды баптау'
+  },
+
+  // Game Screen
+  game: {
+    question: '{total} ішінен {current} сұрақ',
+    timeRemaining: 'Қалған уақыт: {time}',
+    waitingForNext: 'Келесі сұрақты күту...',
+    score: 'Ұпайлар: {score}',
+    streak: 'Серия: {streak}',
+    nextQuestion: 'Келесі сұрақ',
+    endGame: 'Ойынды аяқтау',
+    waitingForAnswers: 'Жауаптарды күту...',
+    showLeaderboard: 'Рейтингті көрсету',
+    allAnswered: 'Барлығы жауап берді!',
+    playersAnswered: '{total} ішінен {answered} жауап берді'
+  },
+
+  // Answer Feedback
+  answer: {
+    correct: 'Дұрыс!',
+    incorrect: 'Дұрыс емес',
+    points: '+{points} ұпай',
+    noPoints: '0 ұпай',
+    correctAnswer: 'Дұрыс жауап: {answer}',
+    explanation: 'Түсіндірме',
+    waitingForOthers: 'Сіздің жауабыңыз жіберілді. Басқа ойыншылардың нәтижелерін күтеміз...',
+    answerSubmitted: 'Жауап жіберілді'
+  },
+
+  // Join Game
+  joinGame: {
+    title: 'Ойынға қосылу',
+    enterPin: 'Ойын PIN-ін енгізіңіз',
+    playerName: 'Сіздің атыңыз',
+    joinButton: 'Қосылу',
+    joining: 'Қосылуда...',
+    gameNotFound: 'Мұндай PIN-мен ойын табыл��ады',
+    gameStarted: 'Ойын әлдеқашан басталды',
+    nameTaken: 'Бұл ат әлдеқашан алынған'
+  },
+
+  // Leaderboard
+  leaderboard: {
+    title: 'Соңғы нәтижелер',
+    winner: 'Жеңімпаз!',
+    podium: 'Топ 3',
+    yourPosition: 'Сіздің позициягыз: #{position}',
+    playAgain: 'Қайта ойнау',
+    newGame: 'Жаңа ойын',
+    returnHome: 'Басты бетке қайту',
+    startOver: 'Қайта бастау',
+    downloadResults: 'Нәтижелерді жүктеп алу',
+    shareResults: 'Бөлісу',
+    questionLeaderboard: 'Аралық рейтинг',
+    continue: 'Жалғастыру',
+    nextQuestion: 'Келесі сұрақ'
+  },
+
+  // Session Restore
+  sessionRestore: {
+    title: 'Сессияны қалпына келтіру?',
+    description: 'Аяқталмаған ойын т��былды',
+    gameInfo: 'Ойын: {title}',
+    pinInfo: 'PIN: {pin}',
+    playerInfo: 'Ойыншы: {name}',
+    restore: 'Қалпына келтіру',
+    newGame: 'Жаңа ойын',
+    restoring: 'Қалпына келтірілуде...'
+  },
+
+  // Game History
+  history: {
+    title: 'Ойындар тарихы',
+    subtitle: 'Өткен ойын сессияларын және олардың нәтижелерін қараңыз',
+    backToDashboard: 'Панельге оралу',
+    totalSessions: 'Барлық сессиялар',
+    gamesPlayed: 'Ойындар өткізілді',
+    totalPlayers: 'Барлық ойыншылар',
+    studentsParticipated: 'Студенттер қатысты',
+    avgPlayers: 'Орташа ойыншылар',
+    perSession: 'Сессия үшін',
+    mostPopular: 'Ең танымал',
+    timesPlayed: 'рет ойналды',
+    recentSessions: 'Соңғы сессиялар',
+    detailedHistory: 'Барлық ойын сессияларыңыздың толық тарихы',
+    loading: 'Ойындар тарихы жүктелуде...',
+    noSessions: 'Ойын сессиялары әлі жоқ',
+    noSessionsDesc: 'Викториналар жасауды және өткізуді бастаңыз, тарихты осында көру үшін.',
+    createFirstQuiz: 'Алғашқы викторина жасау',
+    quiz: 'Викторина',
+    dateTime: 'Күні мен уақыты',
+    players: 'Ойыншылар',
+    duration: 'Ұзақтығы',
+    performance: 'Нәтижелер',
+    difficulty: 'Қиындық',
+    actions: 'Әрекеттер',
+    questions: 'сұрақ',
+    top: 'Ең жақсы',
+    avg: 'Орташа',
+    viewAnalytics: 'Аналитиканы қарау',
+    downloadReport: 'Есепті жүктеп алу',
+    noGames: 'Ойындар әлі өткізілмеген',
+    playersCount: '{count} ойыншы',
+    viewDetails: 'Толығырақ'
+  },
+
+  // Analytics
+  analytics: {
+    back: 'Кері',
+    share: 'Бөлісу',
+    participants: 'Қатысушылар',
+    accuracy: 'Дәлдік',
+    avgScore: 'Орташа балл',
+    avgTime: 'Орташа уақыт',
+    overview: 'Шолу',
+    questions: 'Сұрақтар',
+    students: 'Студенттер',
+    performance: 'Өнімділік',
+    scoreDistribution: 'Баллдардың үлестірілуі',
+    scoreDistributionDesc: 'Қатысушылардың нәтижелері қалай үлестірілді',
+    timeProgression: 'Жауап беру уақытының динамикасы',
+    timeProgressionDesc: 'Ойын барысында жауап беру уақыты қалай өзгерді',
+    questionAnalysis: 'Сұрақтарды талдау',
+    questionAnalysisDesc: 'Әр сұрақ бойынша толық статистика',
+    question: 'Сұрақ',
+    correct: 'дұрыс',
+    topPerformers: 'Ең жақсы нәтижелер',
+    topPerformersDesc: 'Ойын қорытындысы бойынша ТОП-5 қатысушы',
+    points: 'балл',
+    questionDifficulty: 'Сұрақтардың қиындығы',
+    questionDifficultyDesc: 'Сұрақтар бойынша жауаптардың дәлдігі',
+    performanceSummary: 'Нәтижелердің қысқаша мазмұны',
+    questionsTotal: 'Барлық сұрақтар',
+    participantsTotal: 'Барлық қатысушылар',
+    gameTime: 'Ойын уақыты',
+    topScore: 'Ең жақсы нәтиже',
+    completionRate: 'Аяқтау пайызы',
+    players: 'қатысушы'
+  },
+
+  // Errors and Messages
+  errors: {
+    offline: 'Сервер уақытша қолжетімсіз. Ойынды дербес режимде бастау керек пе?',
+    offlineWarning: '⚠️ Дербес режимде:\n• Оқушылар қосыла алмайды\n• Real-time синхронизация жоқ\n• Нәтижелер серверде сақталмайды',
+    authenticationError: 'Аутентификация қатесі. Жүйеге қайта кіріңіз.',
+    networkError: 'Ойынды бастау мүмкін емес. Интернет байланысын тексеріңіз.',
+    noPlayersError: 'Ойынды бастау мүмкін емес - ешкім қосылмады. Оқушылар ойынға кірмейінше күтіңіз.',
+    sessionExpired: 'Сессия мерзімі өтті. Жүйеге қайта кіріңіз.',
+    gameNotFound: 'Серверде ойын табылмады',
+    playerNotInGame: 'Сіз енді бұл ойында қатыспайсыз',
+    gameFinished: 'Ойын енді белсенді емес',
+    restoreError: 'Сессияны қалпына келтіру мүмкін болмады. Ойын аяқталған болуы мүмкін.'
+  }
+};
