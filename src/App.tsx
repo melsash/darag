@@ -8,6 +8,10 @@ import { CreateQuiz } from "./components/CreateQuiz";
 import { GameLobby } from "./components/GameLobby";
 import { GameScreen } from "./components/GameScreen";
 import { JoinGame } from "./components/JoinGame";
+import { StudentJoinGame } from "./components/StudentJoinGame";
+import { DaraIdLogin } from "./components/DaraIdLogin";
+import { DaraIdRegistration } from "./components/DaraIdRegistration";
+import { StudentPersonalPage } from "./components/StudentPersonalPage";
 import { Leaderboard } from "./components/Leaderboard";
 import { QuestionLeaderboard } from "./components/QuestionLeaderboard";
 import { SynchronizedLeaderboard } from "./components/SynchronizedLeaderboard";
@@ -30,12 +34,15 @@ import { studentSessionManager } from "./utils/student-session";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./components/ui/dropdown-menu";
 import { Brain, Users, Trophy, Plus, BookOpen, Gamepad2, History, LogOut, User, HelpCircle, ChevronDown, QrCode } from "lucide-react";
 import { apiClient } from "./utils/api";
-import { getSession, signOut, supabase } from "./utils/database";
+import { authAdapter } from "./lib/authAdapter";
 import { LocalizationProvider, useTranslation, interpolate, localeNames, availableLocales, Locale } from "./utils/localization";
 import { networkDiagnostics } from "./utils/network-diagnostics";
+import { DaraStudent } from "./types/dara-id";
+import { calculateThinkingStyle } from "./utils/thinking-style-quiz";
+import { saveStudentData, authenticateStudent } from "./utils/student-storage";
 import daraLogo from 'figma:asset/5f00620e2f0ffa04b4a55d8781300be6e77faedb.png';
 
-type Screen = 'home' | 'teacher-auth' | 'teacher-dashboard' | 'create-quiz' | 'game-lobby' | 'game-screen' | 'join-game' | 'leaderboard' | 'question-leaderboard' | 'game-history' | 'session-analytics' | 'qr-test';
+type Screen = 'home' | 'teacher-auth' | 'teacher-dashboard' | 'create-quiz' | 'game-lobby' | 'game-screen' | 'join-game' | 'student-join-game' | 'dara-id-login' | 'dara-id-registration' | 'student-personal-page' | 'leaderboard' | 'question-leaderboard' | 'game-history' | 'session-analytics' | 'qr-test';
 type UserRole = 'teacher' | 'student' | null;
 
 interface UserData {
@@ -77,6 +84,7 @@ function AppContent() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   const [userRole, setUserRole] = useState<UserRole>(null);
   const [userData, setUserData] = useState<UserData | null>(null);
+  const [daraStudent, setDaraStudent] = useState<DaraStudent | null>(null);
   const [gameCodeInput, setGameCodeInput] = useState('');
 
   // Student session management functions (declared early to avoid hoisting issues)
@@ -220,8 +228,8 @@ function AppContent() {
     
     checkForDirectJoinUrl();
     
-    // Set up session refresh listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    // Set up session listener via authAdapter
+    const { data: { subscription } } = authAdapter.auth.onAuthStateChange(async (event, session) => {
       if (!isMounted) return;
       
       console.log('🔐 Auth state changed:', event, session?.access_token ? 'token present' : 'no token');
@@ -278,24 +286,10 @@ function AppContent() {
       if (!isMounted) return;
       
       try {
-        const { data, error } = await getSession();
-        if (!error && data.session?.access_token) {
-          const now = Math.floor(Date.now() / 1000);
-          const expiresAt = data.session.expires_at;
-          
-          // If token expires in the next 15 minutes, refresh it
-          if (expiresAt && expiresAt <= (now + 900)) {
-            console.log('⏰ Token expiring soon, attempting refresh...');
-            const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-            
-            if (!refreshError && refreshData.session?.access_token) {
-              console.log('✅ Token refreshed proactively');
-              apiClient.setToken(refreshData.session.access_token);
-            } else {
-              console.log('❌ Proactive token refresh failed');
-              // Don't sign out immediately, let the user continue until next API call fails
-            }
-          }
+        const { data } = await authAdapter.auth.getSession();
+        if (data.session?.access_token) {
+          // No server-side refresh; rely on adapter session
+          apiClient.setToken(data.session.access_token);
         }
       } catch (error) {
         console.warn('⚠️ Token refresh check failed:', error);
@@ -312,7 +306,7 @@ function AppContent() {
   const checkExistingSession = async () => {
     try {
       console.log('🔍 Checking existing session...');
-      const { data, error } = await getSession();
+      const { data, error } = await authAdapter.auth.getSession();
       
       if (error || !data.session?.access_token) {
         console.log('ℹ️ No valid session found');
@@ -323,30 +317,7 @@ function AppContent() {
       const now = Math.floor(Date.now() / 1000);
       
       // Check if token is expired (with 10 minute buffer for safety)
-      if (session.expires_at && session.expires_at <= (now + 600)) {
-        console.log('⏰ Session token expired or expiring soon, attempting refresh...');
-        
-        try {
-          // Try to refresh the session first
-          const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-          
-          if (!refreshError && refreshData.session?.access_token) {
-            console.log('✅ Session refreshed successfully');
-            apiClient.setToken(refreshData.session.access_token);
-            // Continue with validation using refreshed token
-          } else {
-            console.log('❌ Session refresh failed, clearing session');
-            await signOut();
-            apiClient.clearToken();
-            return;
-          }
-        } catch (refreshError) {
-          console.log('❌ Session refresh error, clearing session:', refreshError);
-          await signOut();
-          apiClient.clearToken();
-          return;
-        }
-      } else {
+      if (session.access_token) {
         // Token is still valid, set it
         apiClient.setToken(session.access_token);
       }
@@ -358,24 +329,17 @@ function AppContent() {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout
         
-        // Make profile request with timeout
-        const profileResponse = await fetch(`https://pxxpttiolkublhxehfsq.supabase.co/functions/v1/make-server-cada28c1/auth/profile`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${session.access_token}`
-          },
-          signal: controller.signal
-        });
-        
+        // Make backend profile request with timeout
+        const profilePromise = apiClient.getProfile();
+        const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000));
+        const prof = await Promise.race([profilePromise, timeoutPromise]).catch((e) => { throw e; });
         clearTimeout(timeoutId);
         
-        if (profileResponse.ok) {
-          const profile = await profileResponse.json();
-          
-          if (profile.success && profile.user) {
+        if (prof && (prof as any).success) {
+          const profile = prof as any;
+          if (profile.success && profile.data?.teacher) {
             console.log('✅ Session validated successfully');
-            setUserData(profile.user);
+            setUserData(profile.data.teacher);
             setUserRole('teacher');
             setCurrentScreen('teacher-dashboard');
             
@@ -1443,8 +1407,104 @@ function AppContent() {
   const handleGameCodeSubmit = () => {
     if (gameCodeInput.trim()) {
       setUserRole('student');
-      setCurrentScreen('join-game');
+      setCurrentScreen('student-join-game');
     }
+  };
+
+  // Dara ID system handlers
+  const handleDaraIdLogin = (daraId: string, passcode: string) => {
+    console.log('Dara ID login:', { daraId, passcode });
+    
+    // Authenticate student with saved data
+    const student = authenticateStudent(daraId.replace(/\D/g, ''), passcode);
+    
+    if (student) {
+      console.log('Student authenticated successfully:', student.firstName, student.lastName);
+      setDaraStudent(student);
+      setUserRole('student');
+      setCurrentScreen('student-personal-page');
+    } else {
+      console.log('Authentication failed for Dara ID:', daraId);
+      // You could show an error message here
+      alert('Неверный Dara ID или пароль. Проверьте данные и попробуйте еще раз.');
+    }
+  };
+
+  const handleDaraIdLoginWithGamePin = (daraId: string, passcode: string, gamePin: string) => {
+    // Login with Dara ID and immediately join game
+    console.log('Dara ID login with game PIN:', { daraId, passcode, gamePin });
+    
+    // Authenticate student with saved data
+    const student = authenticateStudent(daraId.replace(/\D/g, ''), passcode);
+    
+    if (student) {
+      console.log('Student authenticated successfully for game:', student.firstName, student.lastName);
+      setDaraStudent(student);
+      setUserRole('student');
+      setGameCodeInput(gamePin);
+      setCurrentScreen('student-join-game');
+    } else {
+      console.log('Authentication failed for Dara ID:', daraId);
+      alert('Неверный Dara ID или пароль. Проверьте данные и попробуйте еще раз.');
+    }
+  };
+
+  const handleDaraIdRegistration = (daraId: string, passcode: string, registrationData?: any) => {
+    // In a real app, this would register with the backend
+    console.log('Dara ID registration:', { daraId, passcode, registrationData });
+    
+    // Calculate thinking style if provided
+    let thinkingStyle = {
+      creative: 2,
+      analytical: 3,
+      practical: 2,
+      philosophical: 3,
+      dominantStyle: 'analytical' as const,
+      avatarType: 'logical-explorer' as const
+    };
+
+    if (registrationData?.quizAnswers) {
+      const calculatedStyle = calculateThinkingStyle(registrationData.quizAnswers);
+      thinkingStyle = calculatedStyle;
+    }
+    
+    // Create student data from registration data
+    const newStudent: DaraStudent = {
+      id: 'student_' + Date.now(),
+      daraId: daraId.replace(/\D/g, ''),
+      firstName: registrationData?.firstName || 'Новый',
+      lastName: registrationData?.lastName || 'Студент',
+      dateOfBirth: registrationData?.dateOfBirth || '2010-01-01',
+      gender: registrationData?.gender || 'male',
+      school: registrationData?.school || 'Новая школа',
+      phoneNumber: daraId,
+      passcode: passcode,
+      thinkingStyle: thinkingStyle,
+      avatar: thinkingStyle.avatarType,
+      coins: 0,
+      quizHistory: [],
+      createdAt: new Date().toISOString(),
+      lastActiveAt: new Date().toISOString()
+    };
+    
+    // Save student data to localStorage
+    saveStudentData(newStudent);
+    
+    setDaraStudent(newStudent);
+    setUserRole('student');
+    setCurrentScreen('student-personal-page');
+  };
+
+  const handleStudentJoinGame = () => {
+    if (daraStudent) {
+      setCurrentScreen('student-join-game');
+    }
+  };
+
+  const handleStudentLogout = () => {
+    setDaraStudent(null);
+    setUserRole(null);
+    setCurrentScreen('home');
   };
 
   const handleGameCodeChange = (value: string) => {
@@ -2838,6 +2898,34 @@ function AppContent() {
                 : interpolate(t.home.enterPinCount, { count: gameCodeInput.length })
             }
           </Button>
+
+          {/* Dara ID Info */}
+          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 max-w-md mx-auto">
+            <p className="text-white/90 text-sm mb-2">
+              <strong>Новое:</strong> Теперь нужен Dara ID для участия в играх
+            </p>
+            <p className="text-white/70 text-xs">
+              Dara ID - это ваш уникальный идентификатор, созданный на основе номера телефона и стиля мышления
+            </p>
+          </div>
+
+          {/* Dara ID Actions */}
+          <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+            <Button
+              onClick={() => setCurrentScreen('dara-id-login')}
+              className="flex-1 h-12 bg-blue-500/20 hover:bg-blue-500/30 text-white border border-blue-400/30 rounded-xl font-medium transition-all"
+            >
+              <User className="w-4 h-4 mr-2" />
+              Войти с Dara ID
+            </Button>
+            <Button
+              onClick={() => setCurrentScreen('dara-id-registration')}
+              className="flex-1 h-12 bg-purple-500/20 hover:bg-purple-500/30 text-white border border-purple-400/30 rounded-xl font-medium transition-all"
+            >
+              <User className="w-4 h-4 mr-2" />
+              Создать Dara ID
+            </Button>
+          </div>
         </div>
 
         {/* Background decorative elements - hidden on mobile */}
@@ -3235,6 +3323,52 @@ function AppContent() {
           // Could show a toast or modal here
         }}
         initialGamePin={gameCodeInput}
+        onBack={() => setCurrentScreen('home')}
+      />
+    );
+  }
+
+  if (currentScreen === 'student-join-game') {
+    return (
+      <StudentJoinGame 
+        onJoinGame={handleJoinGame}
+        onGameJoinError={(error) => {
+          console.error('Join game error:', error);
+        }}
+        onLogin={() => setCurrentScreen('dara-id-login')}
+        onRegister={() => setCurrentScreen('dara-id-registration')}
+        onDaraIdLogin={handleDaraIdLoginWithGamePin}
+        initialGamePin={gameCodeInput}
+        onBack={() => setCurrentScreen('home')}
+      />
+    );
+  }
+
+  if (currentScreen === 'dara-id-login') {
+    return (
+      <DaraIdLogin 
+        onLogin={handleDaraIdLogin}
+        onRegister={() => setCurrentScreen('dara-id-registration')}
+        onBack={() => setCurrentScreen('student-join-game')}
+      />
+    );
+  }
+
+  if (currentScreen === 'dara-id-registration') {
+    return (
+      <DaraIdRegistration 
+        onRegistrationComplete={handleDaraIdRegistration}
+        onBack={() => setCurrentScreen('dara-id-login')}
+      />
+    );
+  }
+
+  if (currentScreen === 'student-personal-page' && daraStudent) {
+    return (
+      <StudentPersonalPage 
+        student={daraStudent}
+        onJoinGame={handleStudentJoinGame}
+        onLogout={handleStudentLogout}
         onBack={() => setCurrentScreen('home')}
       />
     );

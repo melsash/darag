@@ -10,7 +10,10 @@ import {
   broadcastQuestionEnded, 
   broadcastNextQuestion, 
   broadcastGameEnded, 
-  broadcastPhaseChanged 
+  broadcastPhaseChanged,
+  broadcastParticipantJoined,
+  broadcastParticipantUpdated,
+  broadcastParticipantLeft
 } from "./websocket-server.tsx";
 import { sendGameNotification } from "./notifications-routes.tsx";
 
@@ -189,6 +192,298 @@ gameRoutes.post('/join', async (c) => {
     return c.json({ success: false, error: 'Failed to join game' }, 500);
   }
 });
+
+// Join game with Dara ID (new enhanced endpoint)
+gameRoutes.post('/join-dara-id', async (c) => {
+  try {
+    const { gamePin, daraId, passcode } = await c.req.json();
+    
+    if (!gamePin || !daraId || !passcode) {
+      return c.json({ 
+        success: false, 
+        error: 'Game PIN, Dara ID, and passcode are required' 
+      }, 400);
+    }
+
+    // Normalize Dara ID (phone number)
+    const normalizedDaraId = daraId.replace(/\D/g, '');
+    
+    // Validate Dara ID format (should be 10 digits for Kazakhstan)
+    if (!/^\d{10}$/.test(normalizedDaraId)) {
+      return c.json({ 
+        success: false, 
+        error: 'Invalid Dara ID format' 
+      }, 400);
+    }
+
+    // Find game by PIN
+    const gameId = await kv.get(`pin_${gamePin}`);
+    if (!gameId) {
+      return c.json({ 
+        success: false, 
+        error: 'Game not found' 
+      }, 404);
+    }
+
+    const gameSession = await kv.get(gameId);
+    if (!gameSession) {
+      return c.json({ 
+        success: false, 
+        error: 'Game session not found' 
+      }, 404);
+    }
+
+    // Check game status
+    if (gameSession.status !== 'waiting') {
+      return c.json({ 
+        success: false, 
+        error: 'Game has already started' 
+      }, 423);
+    }
+
+    // For now, we'll simulate student data
+    // In a real app, this would query the database
+    const studentData = {
+      firstName: 'Студент',
+      lastName: 'Тестовый',
+      passcode: passcode,
+      avatar: 'logical-explorer',
+      thinkingStyle: {
+        avatarType: 'logical-explorer'
+      }
+    };
+
+    // For demo purposes, accept any passcode
+    // In real app, verify passcode from database
+    console.log('🔐 Student authentication:', { daraId: normalizedDaraId, passcode });
+
+    // Check if student is already in this session
+    const existingParticipant = gameSession.participants?.find((p: any) => p.daraId === normalizedDaraId);
+    
+    if (existingParticipant) {
+      // Update existing participant status
+      existingParticipant.status = 'connected';
+      existingParticipant.lastSeenAt = new Date().toISOString();
+      existingParticipant.rejoin = true;
+      
+      // Also update in players array for backward compatibility
+      const existingPlayer = gameSession.players?.find((p: any) => p.participantId === existingParticipant.id);
+      if (existingPlayer) {
+        existingPlayer.isOnline = true;
+        existingPlayer.status = 'reconnected';
+      }
+      
+      await kv.set(gameId, gameSession);
+      
+      // Broadcast participant updated event
+      await broadcastParticipantUpdated(gameId, {
+        participantId: existingParticipant.id,
+        firstName: existingParticipant.firstName,
+        lastName: existingParticipant.lastName,
+        avatarUrl: existingParticipant.avatarUrl,
+        daraId: normalizedDaraId,
+        status: 'reconnected',
+        rejoin: true,
+        playersCount: gameSession.participants?.length || 0
+      });
+
+      return c.json({ 
+        success: true, 
+        data: { 
+          participantId: existingParticipant.id,
+          firstName: existingParticipant.firstName,
+          lastName: existingParticipant.lastName,
+          avatarUrl: existingParticipant.avatarUrl,
+          rejoin: true,
+          gameSession: {
+            id: gameSession.id,
+            pin: gameSession.pin,
+            quizId: gameSession.quizId,
+            quizTitle: gameSession.quizTitle,
+            status: gameSession.status,
+            playersCount: gameSession.participants?.length || 0,
+            questionsCount: gameSession.questions?.length || 0,
+            questions: gameSession.questions || [],
+            currentQuestion: gameSession.currentQuestion || 0
+          }
+        } 
+      });
+    }
+
+    // Create new participant
+    const participant = {
+      id: `participant_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      daraId: normalizedDaraId,
+      firstName: studentData.firstName,
+      lastName: studentData.lastName,
+      avatarUrl: getAvatarUrl(studentData.avatar || studentData.thinkingStyle?.avatarType),
+      thinkingStyle: studentData.thinkingStyle,
+      status: 'connected',
+      joinedAt: new Date().toISOString(),
+      lastSeenAt: new Date().toISOString(),
+      rejoin: false
+    };
+
+    // Initialize participants array if it doesn't exist
+    if (!gameSession.participants) {
+      gameSession.participants = [];
+    }
+    
+    // Also initialize players array for backward compatibility
+    if (!gameSession.players) {
+      gameSession.players = [];
+    }
+
+    gameSession.participants.push(participant);
+    
+    // Also add to players array for backward compatibility
+    const player = {
+      id: participant.id,
+      nickname: `${participant.firstName} ${participant.lastName}`,
+      name: `${participant.firstName} ${participant.lastName}`,
+      avatar: participant.avatarUrl,
+      score: 0,
+      correctAnswers: 0,
+      totalAnswers: 0,
+      averageTime: 0,
+      streak: 0,
+      joinedAt: Date.now(),
+      isOnline: true,
+      // Enhanced fields
+      firstName: participant.firstName,
+      lastName: participant.lastName,
+      avatarUrl: participant.avatarUrl,
+      daraId: participant.daraId,
+      status: participant.status,
+      participantId: participant.id
+    };
+    
+    gameSession.players.push(player);
+    await kv.set(gameId, gameSession);
+
+    // Broadcast participant joined event
+    await broadcastParticipantJoined(gameId, {
+      participantId: participant.id,
+      firstName: participant.firstName,
+      lastName: participant.lastName,
+      avatarUrl: participant.avatarUrl,
+      daraId: normalizedDaraId,
+      status: 'connected',
+      rejoin: false,
+      playersCount: gameSession.participants.length
+    });
+
+    // Send notification to host
+    await sendGameNotification(
+      gameId,
+      'participant_joined',
+      'New Student Joined',
+      `${participant.firstName} ${participant.lastName} joined the game`,
+      { 
+        participantId: participant.id,
+        firstName: participant.firstName,
+        lastName: participant.lastName,
+        avatarUrl: participant.avatarUrl
+      }
+    );
+
+    console.log(`Student ${participant.firstName} ${participant.lastName} (Dara ID: ${normalizedDaraId}) joined game ${gamePin}`);
+
+    return c.json({ 
+      success: true, 
+      data: { 
+        participantId: participant.id,
+        firstName: participant.firstName,
+        lastName: participant.lastName,
+        avatarUrl: participant.avatarUrl,
+        rejoin: false,
+        gameSession: {
+          id: gameSession.id,
+          pin: gameSession.pin,
+          quizId: gameSession.quizId,
+          quizTitle: gameSession.quizTitle,
+          status: gameSession.status,
+          playersCount: gameSession.participants.length,
+          questionsCount: gameSession.questions?.length || 0,
+          questions: gameSession.questions || [],
+          currentQuestion: gameSession.currentQuestion || 0
+        }
+      } 
+    });
+  } catch (error) {
+    console.error('Error joining game with Dara ID:', error);
+    return c.json({ 
+      success: false, 
+      error: 'Failed to join game' 
+    }, 500);
+  }
+});
+
+// Get participants for a game session
+gameRoutes.get('/participants/:pin', async (c) => {
+  try {
+    const gamePin = c.req.param('pin');
+    
+    if (!gamePin) {
+      return c.json({ 
+        success: false, 
+        error: 'Game PIN is required' 
+      }, 400);
+    }
+
+    // Find game by PIN
+    const gameId = await kv.get(`pin_${gamePin}`);
+    if (!gameId) {
+      return c.json({ 
+        success: false, 
+        error: 'Game not found' 
+      }, 404);
+    }
+
+    const gameSession = await kv.get(gameId);
+    if (!gameSession) {
+      return c.json({ 
+        success: false, 
+        error: 'Game session not found' 
+      }, 404);
+    }
+
+    // Return participants list
+    const participants = gameSession.participants || [];
+    
+    return c.json({ 
+      success: true, 
+      data: participants.map((p: any) => ({
+        participantId: p.id,
+        firstName: p.firstName,
+        lastName: p.lastName,
+        avatarUrl: p.avatarUrl,
+        daraId: p.daraId,
+        status: p.status,
+        joinedAt: p.joinedAt,
+        lastSeenAt: p.lastSeenAt
+      }))
+    });
+  } catch (error) {
+    console.error('Error getting participants:', error);
+    return c.json({ 
+      success: false, 
+      error: 'Failed to get participants' 
+    }, 500);
+  }
+});
+
+// Helper function to get avatar URL
+function getAvatarUrl(avatarType: string): string {
+  const avatarMap: Record<string, string> = {
+    'creative-dreamer': '🎨',
+    'logical-explorer': '🔬',
+    'practical-experimenter': '🔧',
+    'philosopher-thinker': '🤔'
+  };
+  
+  return avatarMap[avatarType] || '🎮';
+}
 
 // Get game session details (for both host and players)
 gameRoutes.get('/:gameId', async (c) => {

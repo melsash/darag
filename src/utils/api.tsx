@@ -1,7 +1,7 @@
-import { projectId, publicAnonKey } from './supabase/info';
-import { getSession } from './database';
+import { authAdapter } from '../lib/authAdapter';
+import { StudentService, GameSessionService, GameParticipantService, convertDbStudentToDaraStudent } from './database-operations';
 
-const API_BASE = `https://${projectId}.supabase.co/functions/v1/make-server-cada28c1`;
+const API_BASE = (typeof window !== 'undefined' && (window as any)?.__VITE_API_URL__) || (import.meta as any).env?.VITE_API_URL || `http://localhost:3001`;
 
 interface ApiResponse<T = any> {
   success: boolean;
@@ -39,11 +39,11 @@ class ApiClient {
   private async getValidToken(): Promise<string | null> {
     // Always try to get a fresh session to ensure token validity
     try {
-      const { data, error } = await getSession();
-      if (!error && data.session?.access_token) {
+      const { data } = await authAdapter.auth.getSession();
+      if (data.session?.access_token) {
         // Check if token is expired (with 10 minute buffer for safety)
         const now = Math.floor(Date.now() / 1000);
-        const expiresAt = data.session.expires_at;
+        const expiresAt = undefined as unknown as number | undefined; // adapter does not expose expiry
         
         console.log('🔐 Token validation:', {
           hasToken: !!data.session.access_token,
@@ -59,26 +59,6 @@ class ApiClient {
             console.log('✅ Fresh token obtained from session');
           }
           return this.token;
-        } else if (expiresAt && expiresAt > now) {
-          // Token is expiring soon, try to refresh
-          console.log('⏰ Token expiring soon, attempting refresh...');
-          try {
-            const { getSupabase } = await import('./database');
-            const supabase = getSupabase();
-            const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-            
-            if (!refreshError && refreshData.session?.access_token) {
-              console.log('✅ Token refreshed successfully');
-              this.token = refreshData.session.access_token;
-              return this.token;
-            } else {
-              console.log('❌ Token refresh failed, clearing token');
-              this.token = null;
-            }
-          } catch (refreshError) {
-            console.log('❌ Token refresh error:', refreshError);
-            this.token = null;
-          }
         } else {
           console.log('⏰ Token expired, clearing token');
           this.token = null;
@@ -108,9 +88,6 @@ class ApiClient {
     } else if (requireAuth) {
       // Auth required but no token available
       throw new Error('Authentication required but no valid session available');
-    } else {
-      // Use public anon key for non-authenticated requests
-      headers['Authorization'] = `Bearer ${publicAnonKey}`;
     }
 
     return headers;
@@ -120,7 +97,14 @@ class ApiClient {
     const url = `${API_BASE}${endpoint}`;
     
     try {
-      const headers = await this.getHeaders(false); // Public request - no auth required
+      // Get proper headers
+      const headers = await this.getHeaders();
+      
+      // Merge with any additional headers from options
+      const finalHeaders = {
+        ...headers,
+        ...options.headers,
+      };
       
       // Add timeout to prevent hanging requests
       const controller = new AbortController();
@@ -128,10 +112,7 @@ class ApiClient {
       
       const response = await fetch(url, {
         ...options,
-        headers: {
-          ...headers,
-          ...options.headers,
-        },
+        headers: finalHeaders,
         signal: controller.signal
       });
       
@@ -147,7 +128,7 @@ class ApiClient {
         // For auth-required endpoints, try once more with fresh token
         if (endpoint.includes('/quiz/') || endpoint.includes('/game/') && options.method !== 'GET') {
           try {
-            const { data } = await getSession();
+            const { data } = await authAdapter.auth.getSession();
             if (data.session?.access_token) {
               console.log('Retrying request with fresh token');
               this.token = data.session.access_token;
@@ -160,6 +141,7 @@ class ApiClient {
                   ...retryHeaders,
                   ...options.headers,
                 },
+                signal: controller.signal,
               });
               
               if (retryResponse.ok) {
@@ -219,12 +201,7 @@ class ApiClient {
   // Health check endpoint - simple ping
   async healthCheck() {
     try {
-      const headers: HeadersInit = {
-        'Content-Type': 'application/json',
-      };
-      
-      // Use anon key for health check
-      headers['Authorization'] = `Bearer ${publicAnonKey}`;
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
       
       // Use a shorter timeout for health check
       const controller = new AbortController();
@@ -324,24 +301,24 @@ class ApiClient {
 
   // Quiz endpoints
   async saveQuiz(quizData: any) {
-    return this.requestWithAuth<ApiResponse>('/quiz/save', {
+    return this.requestWithAuth<ApiResponse>('/api/quizzes', {
       method: 'POST',
       body: JSON.stringify(quizData),
     });
   }
 
   async getQuizzes() {
-    return this.requestWithAuth<ApiResponse>('/quiz/list');
+    return this.requestWithAuth<ApiResponse>('/api/quizzes');
   }
 
   async deleteQuiz(quizId: string) {
-    return this.requestWithAuth<ApiResponse>(`/quiz/delete/${quizId}`, {
+    return this.requestWithAuth<ApiResponse>(`/api/quizzes/${quizId}`, {
       method: 'DELETE',
     });
   }
 
   async updateQuiz(quizId: string, quizData: any) {
-    return this.requestWithAuth<ApiResponse>(`/quiz/update/${quizId}`, {
+    return this.requestWithAuth<ApiResponse>(`/api/quizzes/${quizId}`, {
       method: 'PUT',
       body: JSON.stringify(quizData),
     });
@@ -364,7 +341,7 @@ class ApiClient {
     
     try {
       // Get fresh session for authenticated requests
-      const { data, error } = await getSession();
+      const { data, error } = await authAdapter.auth.getSession();
       
       if (error || !data.session?.access_token) {
         console.error('🔐 No valid session found for image upload');
@@ -373,7 +350,7 @@ class ApiClient {
 
       // Check if token is expired (with 10 minute buffer)
       const now = Math.floor(Date.now() / 1000);
-      const expiresAt = data.session.expires_at;
+      const expiresAt = undefined as unknown as number | undefined;
       
       let token = data.session.access_token;
       
@@ -469,7 +446,7 @@ class ApiClient {
     
     // Get fresh session for authenticated requests with better error handling
     try {
-      const { data, error } = await getSession();
+      const { data, error } = await authAdapter.auth.getSession();
       
       if (error || !data.session?.access_token) {
         console.error('🔐 No valid session found for authenticated request');
@@ -478,21 +455,17 @@ class ApiClient {
       
       // Check if token is expired (with 10 minute buffer)
       const now = Math.floor(Date.now() / 1000);
-      const expiresAt = data.session.expires_at;
+      const expiresAt = undefined as unknown as number | undefined;
       
       if (expiresAt && expiresAt <= (now + 600)) {
         console.log('⏰ Session token expired during authenticated request, attempting refresh...');
         
         try {
-          const { getSupabase } = await import('./database');
-          const supabase = getSupabase();
-          const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-          
-          if (!refreshError && refreshData.session?.access_token) {
-            console.log('✅ Token refreshed for authenticated request');
-            this.token = refreshData.session.access_token;
+          // No refresh flow; use current session token only
+          const { data: fresh } = await authAdapter.auth.getSession();
+          if (fresh.session?.access_token) {
+            this.token = fresh.session.access_token;
           } else {
-            console.error('❌ Token refresh failed during authenticated request');
             this.token = null;
             throw new Error('Session expired - user must log in again');
           }
@@ -602,7 +575,8 @@ class ApiClient {
     questions: any[];
   }) {
     console.log('Creating game with data:', { quizId: gameData.quizId, quizTitle: gameData.quizTitle, questionCount: gameData.questions.length });
-    return this.requestWithAuth<ApiResponse>('/game/create', {
+    
+    return this.requestWithAuth<ApiResponse>('/api/games/sessions', {
       method: 'POST',
       body: JSON.stringify(gameData),
     });
@@ -613,10 +587,42 @@ class ApiClient {
     playerName: string;
     playerAvatar?: string;
   }) {
-    return this.request<ApiResponse>('/game/join', {
+    return this.request<ApiResponse>('/api/participants/join', {
       method: 'POST',
       body: JSON.stringify(joinData),
     });
+  }
+
+  // Dara ID authentication endpoints
+  async authenticateStudent(authData: {
+    daraId: string;
+    passcode: string;
+  }) {
+    return this.request<ApiResponse>('/student/auth', {
+      method: 'POST',
+      body: JSON.stringify(authData),
+    });
+  }
+
+  async registerStudent(registrationData: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    gender: 'male' | 'female' | 'other';
+    school: string;
+    phoneNumber: string;
+    passcode: string;
+    thinkingStyleAnswers: Record<number, string | boolean>;
+  }) {
+    return this.request<ApiResponse>('/student/register', {
+      method: 'POST',
+      body: JSON.stringify(registrationData),
+    });
+  }
+
+
+  async getStudentProfile(daraId: string) {
+    return this.request<ApiResponse>(`/student/profile/${daraId}`);
   }
 
   async getGameSession(gameId: string) {
@@ -624,31 +630,31 @@ class ApiClient {
     // This ensures students never get blocked by auth issues
     try {
       // Always try public access first for better student experience
-      return await this.request<ApiResponse>(`/game/${gameId}`);
+      return await this.request<ApiResponse>(`/api/games/${gameId}`);
     } catch (error) {
       // If public access fails, teachers can try with auth as fallback
       const errorMsg = error instanceof Error ? error.message : String(error);
       if (errorMsg.includes('401') || errorMsg.includes('Authentication')) {
         console.log('Public access failed, trying with auth (teacher fallback)');
-        return await this.requestWithAuth<ApiResponse>(`/game/${gameId}`);
+        return await this.requestWithAuth<ApiResponse>(`/api/games/${gameId}`);
       }
       throw error;
     }
   }
 
   async getGameByPin(gamePin: string) {
-    return this.request<ApiResponse>(`/game/pin/${gamePin}`);
+    return this.request<ApiResponse>(`/api/games/check/${gamePin}`);
   }
 
   async startGame(gameId: string) {
     console.log('Starting game:', gameId);
-    return this.requestWithAuth<ApiResponse>(`/game/${gameId}/start`, {
+    return this.request<ApiResponse>(`/api/games/${gameId}/start`, {
       method: 'POST',
     });
   }
 
   async startQuestion(gameId: string, questionIndex: number) {
-    return this.requestWithAuth<ApiResponse>(`/game/${gameId}/start-question`, {
+    return this.request<ApiResponse>(`/game/${gameId}/start-question`, {
       method: 'POST',
       body: JSON.stringify({ questionIndex }),
     });
@@ -656,12 +662,13 @@ class ApiClient {
 
   async submitAnswer(answerData: {
     gameId: string;
-    playerId: string;
+    gamePin?: string;
+    participantId: string;
     questionIndex: number;
     answerIndex: number;
     timeToAnswer?: number;
   }) {
-    return this.request<ApiResponse>(`/game/${answerData.gameId}/answer`, {
+    return this.request<ApiResponse>(`/api/participants/answer`, {
       method: 'POST',
       body: JSON.stringify(answerData),
     });
@@ -672,29 +679,43 @@ class ApiClient {
   }
 
   async nextQuestion(gameId: string) {
-    return this.requestWithAuth<ApiResponse>(`/game/${gameId}/next`, {
+    return this.request<ApiResponse>(`/game/${gameId}/next`, {
       method: 'POST',
     });
   }
 
   async setGamePhase(gameId: string, phase: string) {
-    return this.requestWithAuth<ApiResponse>(`/game/${gameId}/phase`, {
+    return this.request<ApiResponse>(`/game/${gameId}/phase`, {
       method: 'POST',
       body: JSON.stringify({ phase }),
     });
   }
 
   async endGame(gameId: string) {
-    return this.requestWithAuth<ApiResponse>(`/game/${gameId}/end`, {
+    return this.request<ApiResponse>(`/game/${gameId}/end`, {
       method: 'POST',
     });
   }
 
   async finishGame(gameId: string) {
-    return this.requestWithAuth<ApiResponse>(`/game/${gameId}/finish`, {
+    return this.request<ApiResponse>(`/game/${gameId}/finish`, {
       method: 'POST',
     });
   }
+
+  // New Dara ID methods
+  async joinGameWithDaraId(gamePin: string, daraId: string, passcode: string) {
+    return this.request<ApiResponse>('/api/participants/join', {
+      method: 'POST',
+      body: JSON.stringify({ gamePin, daraId, passcode }),
+    });
+  }
+
+  async getGameParticipants(gamePin: string) {
+    return this.request<ApiResponse>(`/api/games/participants/${gamePin}`);
+  }
+
+  // Legacy no-ops removed from public API
 }
 
 export const apiClient = new ApiClient();

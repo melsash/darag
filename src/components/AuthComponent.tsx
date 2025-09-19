@@ -8,7 +8,8 @@ import { BookOpen, Mail, Eye, EyeOff, User, School, ArrowLeft, Trash2, Plus } fr
 import { useTranslation } from "../utils/localization";
 import { LanguageSelector } from "./LanguageSelector";
 import { toast } from "sonner@2.0.3";
-import { signInWithPassword, signUp } from "../utils/database";
+import { authAdapter } from "../lib/authAdapter";
+import DaraLogo from "../assets/5f00620e2f0ffa04b4a55d8781300be6e77faedb.png";
 import { apiClient } from "../utils/api";
 
 interface SavedAccount {
@@ -131,141 +132,52 @@ export function AuthScreen({ onLogin, onBack }: AuthScreenProps) {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail || !loginPassword) return;
-    
     setIsLoading(true);
-    
     try {
-      console.log('🔐 Attempting login with Supabase for:', loginEmail);
-      
-      // Validate email format first
+      console.log('🔐 Attempting login via backend for:', loginEmail);
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(loginEmail.trim())) {
         toast.error('Пожалуйста, введите правильный адрес электронной почты');
         setIsLoading(false);
         return;
       }
-
-      // Validate password length
       if (loginPassword.length < 6) {
         toast.error('Пароль должен содержать не менее 6 символов');
         setIsLoading(false);
         return;
       }
-
-      const { data, error } = await signInWithPassword({
+      const { data } = await authAdapter.auth.signInWithPassword({
         email: loginEmail.trim().toLowerCase(),
         password: loginPassword,
       });
-
-      if (error) {
-        console.error('🚫 Supabase login error:', {
-          message: error.message,
-          status: error.status,
-          name: error.name
-        });
-        
-        let errorMessage = t.auth.loginError;
-        let shouldRetry = false;
-        let showRegisterSuggestion = false;
-        
-        // Enhanced error handling with more specific messages
-        if (error.message.includes('Invalid login credentials')) {
-          errorMessage = 'Неверный email или пароль. Проверьте правильность ввода данных.';
-          showRegisterSuggestion = true;
-        } else if (error.message.includes('Email not confirmed')) {
-          console.log('📧 Email not confirmed, attempting auto-fix...');
-          toast.info(t.auth.emailNotConfirmed);
-          
-          try {
-            const reconfirmed = await reconfirmEmail(loginEmail);
-            if (reconfirmed) {
-              toast.success(t.auth.emailConfirmed);
-              shouldRetry = true;
-            } else {
-              errorMessage = t.auth.emailConfirmationFailed;
-            }
-          } catch (reconfirmError) {
-            console.error('Failed to reconfirm email:', reconfirmError);
-            errorMessage = t.auth.emailConfirmationFailed;
-          }
-        } else if (error.message.includes('too many requests') || error.message.includes('rate limit')) {
-          errorMessage = 'Слишком много попыток входа. Подождите 5-10 минут и попробуйте снова.';
-        } else if (error.message.includes('User not found')) {
-          errorMessage = 'Аккаунт с таким email не найден. Попробуйте зарегистрироваться.';
-          showRegisterSuggestion = true;
-        } else if (error.message.includes('Network error') || error.message.includes('Failed to fetch')) {
-          errorMessage = 'Ошибка подключения к серверу. Проверьте интернет-соединение и попробуйте снова.';
-        } else if (error.status === 422) {
-          errorMessage = 'Некорректные данные для входа. Проверьте email и пароль.';
-        } else if (error.status === 429) {
-          errorMessage = 'Превышен лимит попыток входа. Подождите несколько минут.';
-        } else {
-          errorMessage = `Ошибка входа: ${error.message}`;
-        }
-        
-        if (shouldRetry) {
-          // Retry login after email confirmation
-          setIsLoading(false);
-          setTimeout(() => {
-            setIsLoading(true);
-            handleLogin(e);
-          }, 1000);
-          return;
-        }
-        
-        // Show main error
-        toast.error(errorMessage);
-        
-        // Show registration suggestion for credential-related errors
-        if (showRegisterSuggestion) {
-          setTimeout(() => {
-            toast.info('💡 Совет: Если у вас нет аккаунта, перейдите на вкладку "Регистрация"', {
-              duration: 5000
-            });
-          }, 2000);
-        }
-        
+      if (!data?.session?.access_token) {
+        toast.error(t.auth.loginError);
         return;
       }
-
-      if (data?.user && data?.session) {
-        console.log('✅ Supabase login successful');
-        
-        apiClient.setToken(data.session.access_token);
-        
-        let userData;
-        try {
-          const profileResponse = await apiClient.getProfile();
-          
-          if (profileResponse.success && profileResponse.user) {
-            userData = profileResponse.user;
-          } else {
-            userData = {
-              id: data.user.id,
-              email: data.user.email || loginEmail,
-              name: data.user.user_metadata?.name || data.user.email?.split('@')[0] || 'Учитель',
-              school: data.user.user_metadata?.school
-            };
-          }
-        } catch (profileError) {
-          console.warn('Could not fetch profile from backend, using basic data');
+      apiClient.setToken(data.session.access_token);
+      let userData;
+      try {
+        const profileResponse: any = await apiClient.getProfile();
+        if (profileResponse.success && profileResponse.data?.teacher) {
+          userData = profileResponse.data.teacher;
+        } else {
           userData = {
-            id: data.user.id,
-            email: data.user.email || loginEmail,
-            name: data.user.user_metadata?.name || data.user.email?.split('@')[0] || 'Учитель',
-            school: data.user.user_metadata?.school
+            id: '',
+            email: loginEmail.trim().toLowerCase(),
+            name: loginEmail.split('@')[0] || 'Учитель'
           };
         }
-
-        // Save account for future use
-        saveAccount(userData.email, userData.name, userData.school);
-        
-        onLogin(userData);
-      } else {
-        toast.error(t.auth.loginError);
+      } catch {
+        userData = {
+          id: '',
+          email: loginEmail.trim().toLowerCase(),
+          name: loginEmail.split('@')[0] || 'Учитель'
+        };
       }
+      saveAccount(userData.email, userData.name, userData.school);
+      onLogin(userData);
     } catch (error) {
-      console.error('Login error:', error);
+      console.error('Login via backend error:', error);
       toast.error(t.auth.loginError);
     } finally {
       setIsLoading(false);
@@ -275,139 +187,50 @@ export function AuthScreen({ onLogin, onBack }: AuthScreenProps) {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!registerName || !registerEmail || !registerPassword) return;
-    
     setIsLoading(true);
-    
     try {
-      console.log('🔐 Attempting registration with Supabase for:', registerEmail);
-      
-      // Enhanced validation
+      console.log('🔐 Attempting registration via backend for:', registerEmail);
       if (registerName.trim().length < 2) {
         toast.error('Имя должно содержать не менее 2 символов');
         setIsLoading(false);
         return;
       }
-
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(registerEmail.trim())) {
         toast.error('Пожалуйста, введите правильный адрес электронной почты');
         setIsLoading(false);
         return;
       }
-
       if (registerPassword.length < 6) {
         toast.error('Пароль должен содержать не менее 6 символов');
         setIsLoading(false);
         return;
       }
-
-      // Strong password validation
       if (!/(?=.*[a-zA-Z])(?=.*\d)/.test(registerPassword) && registerPassword.length < 8) {
         toast.info('💡 Для большей безопасности используйте пароль с буквами и цифрами');
       }
-      
-      try {
-        const backendResponse = await apiClient.signup({
-          email: registerEmail.trim().toLowerCase(),
-          password: registerPassword,
-          name: registerName.trim(),
-          school: registerSchool.trim()
-        });
-        
-        if (backendResponse.success && backendResponse.data?.user) {
-          console.log('✅ Backend registration successful');
-          
-          const { data: signInData, error: signInError } = await signInWithPassword({
-            email: registerEmail.trim().toLowerCase(),
-            password: registerPassword,
-          });
-          
-          if (signInError) {
-            console.error('🚫 Sign in after registration failed:', signInError);
-            toast.error(t.auth.signInAfterRegisterError);
-            return;
-          }
-          
-          if (signInData?.session) {
-            apiClient.setToken(signInData.session.access_token);
-          }
-          
-          // Save account for future use
-          saveAccount(backendResponse.data.user.email, backendResponse.data.user.name, backendResponse.data.user.school);
-          
-          onLogin(backendResponse.data.user);
-          return;
-        } else {
-          throw new Error(backendResponse.error || 'Backend registration failed');
-        }
-      } catch (backendError) {
-        console.warn('Backend registration failed, trying direct Supabase:', backendError);
-        
-        const { data, error } = await signUp({
-          email: registerEmail.trim().toLowerCase(),
-          password: registerPassword,
-          options: {
-            data: {
-              name: registerName.trim(),
-              school: registerSchool.trim()
-            }
-          }
-        });
-
-        if (error) {
-          console.error('🚫 Supabase registration error:', {
-            message: error.message,
-            status: error.status,
-            name: error.name
-          });
-          
-          let errorMessage = t.auth.registrationError;
-          
-          if (error.message.includes('already registered') || error.message.includes('already exists')) {
-            errorMessage = 'Пользователь с таким email уже существует. Попробуйте войти или используйте другой email.';
-          } else if (error.message.includes('invalid email')) {
-            errorMessage = 'Некорректный адрес электронной почты. Проверьте правильность ввода.';
-          } else if (error.message.includes('weak password') || error.message.includes('password')) {
-            errorMessage = 'Пароль слишком простой. Используйте более сложную комбинацию символов.';
-          } else if (error.message.includes('rate limit') || error.message.includes('too many')) {
-            errorMessage = 'Слишком много попыток регистрации. Подождите несколько минут.';
-          } else if (error.message.includes('Network') || error.message.includes('Failed to fetch')) {
-            errorMessage = 'Ошибка подключения к серверу. Проверьте интернет-соединение.';
-          } else {
-            errorMessage = `Ошибка регистрации: ${error.message}`;
-          }
-          
-          toast.error(errorMessage);
-          return;
-        }
-
-        if (data?.user) {
-          console.log('✅ Direct Supabase registration successful');
-          
-          if (data.session) {
-            apiClient.setToken(data.session.access_token);
-          }
-          
-          const userData = {
-            id: data.user.id,
-            email: data.user.email || registerEmail,
-            name: registerName.trim(),
-            school: registerSchool.trim()
-          };
-          
-          // Save account for future use
-          saveAccount(userData.email, userData.name, userData.school);
-          
-          toast.success('🎉 Аккаунт успешно создан! Добро пожаловать!');
-          onLogin(userData);
-        } else {
-          toast.error('Неожиданная ошибка при создании аккаунта. Попробуйте еще раз.');
-        }
+      const { data } = await authAdapter.auth.signUp({
+        email: registerEmail.trim().toLowerCase(),
+        password: registerPassword,
+        options: { data: { name: registerName.trim(), school: registerSchool.trim() } }
+      });
+      if (!data?.session?.access_token) {
+        toast.error('Не удалось создать аккаунт. Попробуйте еще раз.');
+        return;
       }
+      apiClient.setToken(data.session.access_token);
+      const userData = {
+        id: '',
+        email: registerEmail.trim().toLowerCase(),
+        name: registerName.trim(),
+        school: registerSchool.trim()
+      };
+      saveAccount(userData.email, userData.name, userData.school);
+      toast.success('🎉 Аккаунт успешно создан! Добро пожаловать!');
+      onLogin(userData);
     } catch (error) {
-      console.error('💥 Registration error:', error);
+      console.error('💥 Registration via backend error:', error);
       const errorMsg = error instanceof Error ? error.message : String(error);
-      
       if (errorMsg.includes('Network') || errorMsg.includes('Failed to fetch')) {
         toast.error('Ошибка подключения к серверу. Проверьте интернет-соединение и попробуйте снова.');
       } else {
@@ -442,6 +265,7 @@ export function AuthScreen({ onLogin, onBack }: AuthScreenProps) {
       <div className="flex-1 flex items-center justify-center">
         <div className="w-full max-w-md">
           <div className="text-center text-white mb-8">
+            <img src={DaraLogo} alt="Dara" className="mx-auto mb-4 h-12" />
             <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <BookOpen className="w-10 h-10 text-white" />
             </div>

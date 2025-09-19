@@ -19,7 +19,7 @@ import { GameScreens } from "./screens/GameScreens";
 
 // Utility imports
 import { apiClient } from "./utils/api";
-import { getSession, signOut, supabase } from "./utils/database";
+import { authAdapter } from "./lib/authAdapter";
 import { Toaster } from "./components/ui/sonner";
 
 function AppContent() {
@@ -72,8 +72,8 @@ function AppContent() {
     
     initializeAuth();
     
-    // Set up session refresh listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    // Set up session listener via authAdapter
+    const { data: { subscription } } = authAdapter.auth.onAuthStateChange(async (event, session) => {
       if (!isMounted) return;
       
       console.log('Auth state changed:', event, session?.access_token ? 'token present' : 'no token');

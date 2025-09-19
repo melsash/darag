@@ -422,3 +422,38 @@ export const broadcastPhaseChanged = async (gameId: string, phase: string, quest
     questionIndex
   });
 };
+
+// New enhanced participant events
+export const broadcastParticipantJoined = async (gameId: string, participant: any) => {
+  await broadcastGameEvent(gameId, 'participant_joined', {
+    participantId: participant.participantId || participant.id,
+    firstName: participant.firstName,
+    lastName: participant.lastName,
+    avatarUrl: participant.avatarUrl,
+    daraId: participant.daraId,
+    status: participant.status || 'connected',
+    rejoin: participant.rejoin || false,
+    joinedAt: participant.joinedAt || new Date().toISOString(),
+    playersCount: participant.playersCount
+  });
+};
+
+export const broadcastParticipantUpdated = async (gameId: string, participant: any) => {
+  await broadcastGameEvent(gameId, 'participant_updated', {
+    participantId: participant.participantId || participant.id,
+    firstName: participant.firstName,
+    lastName: participant.lastName,
+    avatarUrl: participant.avatarUrl,
+    daraId: participant.daraId,
+    status: participant.status || 'connected',
+    lastSeenAt: participant.lastSeenAt || new Date().toISOString(),
+    playersCount: participant.playersCount
+  });
+};
+
+export const broadcastParticipantLeft = async (gameId: string, participantId: string, playersCount: number) => {
+  await broadcastGameEvent(gameId, 'participant_left', {
+    participantId,
+    playersCount
+  });
+};

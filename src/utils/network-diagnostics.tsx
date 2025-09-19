@@ -4,7 +4,7 @@
  */
 
 import { apiClient } from './api';
-import { projectId } from './supabase/info';
+// Supabase diagnostics removed; focusing on backend health
 
 export interface NetworkDiagnostics {
   timestamp: Date;
@@ -44,30 +44,8 @@ export class NetworkDiagnosticsTool {
       console.log('❌ Internet connectivity: Failed');
     }
 
-    // Test 2: Supabase reachability
-    try {
-      const supabaseUrl = `https://${projectId}.supabase.co`;
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
-      
-      const response = await fetch(supabaseUrl, {
-        method: 'HEAD',
-        signal: controller.signal
-      });
-      
-      clearTimeout(timeoutId);
-      
-      if (response.status < 500) { // Any response other than server error is good
-        diagnostics.supabaseReachable = true;
-        console.log('✅ Supabase reachable: OK');
-      } else {
-        diagnostics.errors.push(`Supabase server error: ${response.status}`);
-        console.log('⚠️ Supabase reachable: Server error');
-      }
-    } catch (error) {
-      diagnostics.errors.push('Cannot reach Supabase');
-      console.log('❌ Supabase reachable: Failed');
-    }
+    // Test 2 removed (Supabase reachability) as Supabase is no longer used
+    diagnostics.supabaseReachable = true;
 
     // Test 3: Backend health check
     try {

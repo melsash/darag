@@ -21,6 +21,10 @@ interface WebSocketCallbacks {
   onGameState?: (data: any) => void;
   onNotification?: (data: any) => void;
   onPing?: () => void;
+  // New participant events
+  onParticipantJoined?: (data: any) => void;
+  onParticipantUpdated?: (data: any) => void;
+  onParticipantLeft?: (data: any) => void;
 }
 
 class WebSocketClient {
@@ -54,10 +58,8 @@ class WebSocketClient {
     this.isHost = isHost;
 
     try {
-      // Get the WebSocket URL from the API base URL
-      const apiBase = import.meta.env.VITE_SUPABASE_URL?.replace('https://', 'wss://') || 
-                     'wss://rginswwnhwklgogthjnr.supabase.co';
-      const wsUrl = `${apiBase}/functions/v1/make-server-cada28c1/ws`;
+      // Get the WebSocket URL from environment variable
+      const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:3001';
       
       console.log('Connecting to WebSocket:', wsUrl);
       
@@ -178,6 +180,18 @@ class WebSocketClient {
 
         case 'phase_changed':
           this.callbacks.onPhaseChanged?.(message.data);
+          break;
+
+        case 'participant_joined':
+          this.callbacks.onParticipantJoined?.(message.data);
+          break;
+
+        case 'participant_updated':
+          this.callbacks.onParticipantUpdated?.(message.data);
+          break;
+
+        case 'participant_left':
+          this.callbacks.onParticipantLeft?.(message.data);
           break;
 
         case 'admin_message':

@@ -15,6 +15,13 @@ interface Player {
   avatar: string;
   joinedAt: string;
   isOnline: boolean;
+  // Enhanced participant fields
+  firstName?: string;
+  lastName?: string;
+  avatarUrl?: string;
+  daraId?: string;
+  status?: 'connected' | 'reconnected' | 'waiting';
+  participantId?: string;
 }
 
 interface GameLobbyProps {
@@ -249,33 +256,58 @@ export function GameLobby({
                 ) : (
                   <div className="max-h-64 sm:max-h-80 lg:max-h-96 overflow-y-auto p-3 sm:p-4">
                     <div className="space-y-2">
-                      {players.map((player, index) => (
-                        <div key={player.id} className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors">
-                          <div className="text-sm sm:text-lg font-semibold text-slate-500 min-w-[20px] sm:min-w-[24px]">
-                            #{index + 1}
-                          </div>
-                          <Avatar className="w-8 h-8 sm:w-10 sm:h-10 border-2 border-white shadow-md">
-                            <AvatarFallback className="text-sm sm:text-lg">
-                              {player.avatar}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1 min-w-0">
-                            <div className="font-medium text-slate-800 text-sm sm:text-base truncate">
-                              {player.nickname || player.name}
+                      {players.map((player, index) => {
+                        // Determine display name and avatar
+                        const displayName = player.firstName && player.lastName 
+                          ? `${player.firstName} ${player.lastName}`
+                          : (player.nickname || player.name);
+                        
+                        const displayAvatar = player.avatarUrl || player.avatar;
+                        
+                        // Determine status
+                        const isOnline = player.isOnline !== undefined ? player.isOnline : true;
+                        const status = player.status || (isOnline ? 'connected' : 'waiting');
+                        
+                        return (
+                          <div key={player.id || player.participantId} className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors">
+                            <div className="text-sm sm:text-lg font-semibold text-slate-500 min-w-[20px] sm:min-w-[24px]">
+                              #{index + 1}
                             </div>
-                            <div className="text-xs sm:text-sm text-slate-500 flex items-center gap-1">
-                              <Clock className="w-3 h-3 flex-shrink-0" />
-                              <span className="truncate">{getTimeAgo(player.joinedAt)}</span>
+                            <Avatar className="w-8 h-8 sm:w-10 sm:h-10 border-2 border-white shadow-md">
+                              <AvatarFallback className="text-sm sm:text-lg">
+                                {displayAvatar}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1 min-w-0">
+                              <div className="font-medium text-slate-800 text-sm sm:text-base truncate">
+                                {displayName}
+                              </div>
+                              <div className="text-xs sm:text-sm text-slate-500 flex items-center gap-1">
+                                <Clock className="w-3 h-3 flex-shrink-0" />
+                                <span className="truncate">{getTimeAgo(player.joinedAt)}</span>
+                                {player.daraId && (
+                                  <span className="text-slate-400">•</span>
+                                )}
+                                {player.daraId && (
+                                  <span className="truncate">ID: {player.daraId}</span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                              <div className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${
+                                status === 'connected' ? 'bg-green-500' : 
+                                status === 'reconnected' ? 'bg-blue-500' : 
+                                'bg-gray-400'
+                              }`} />
+                              <span className="text-xs text-slate-500 hidden sm:inline">
+                                {status === 'connected' ? 'Онлайн' : 
+                                 status === 'reconnected' ? 'Переподключен' : 
+                                 'Офлайн'}
+                              </span>
                             </div>
                           </div>
-                          <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-                            <div className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${player.isOnline ? 'bg-green-500' : 'bg-gray-400'}`} />
-                            <span className="text-xs text-slate-500 hidden sm:inline">
-                              {player.isOnline ? 'Онлайн' : 'Офлайн'}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
