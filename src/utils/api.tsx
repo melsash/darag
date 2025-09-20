@@ -41,28 +41,12 @@ class ApiClient {
     try {
       const { data } = await authAdapter.auth.getSession();
       if (data.session?.access_token) {
-        // Check if token is expired (with 10 minute buffer for safety)
-        const now = Math.floor(Date.now() / 1000);
-        const expiresAt = undefined as unknown as number | undefined; // adapter does not expose expiry
-        
-        console.log('🔐 Token validation:', {
-          hasToken: !!data.session.access_token,
-          expiresAt: expiresAt ? new Date(expiresAt * 1000).toISOString() : 'no expiry',
-          isValid: expiresAt ? expiresAt > (now + 600) : false,
-          now: new Date(now * 1000).toISOString()
-        });
-        
-        if (expiresAt && expiresAt > (now + 600)) {
-          // Token is valid
-          if (this.token !== data.session.access_token) {
-            this.token = data.session.access_token;
-            console.log('✅ Fresh token obtained from session');
-          }
-          return this.token;
-        } else {
-          console.log('⏰ Token expired, clearing token');
-          this.token = null;
+        // Trust adapter (axios layer enforces expiry)
+        if (this.token !== data.session.access_token) {
+          this.token = data.session.access_token;
+          console.log('✅ Token available from session');
         }
+        return this.token;
       } else {
         console.log('ℹ️ No valid session available - using public access');
       }
@@ -251,7 +235,7 @@ class ApiClient {
 
   async getProfile() {
     try {
-      return await this.requestWithAuth<ApiResponse>('/auth/profile');
+      return await this.requestWithAuth<ApiResponse>('/api/auth/profile');
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
       
@@ -452,33 +436,9 @@ class ApiClient {
         console.error('🔐 No valid session found for authenticated request');
         throw new Error('No valid session found - user must be logged in');
       }
-      
-      // Check if token is expired (with 10 minute buffer)
-      const now = Math.floor(Date.now() / 1000);
-      const expiresAt = undefined as unknown as number | undefined;
-      
-      if (expiresAt && expiresAt <= (now + 600)) {
-        console.log('⏰ Session token expired during authenticated request, attempting refresh...');
-        
-        try {
-          // No refresh flow; use current session token only
-          const { data: fresh } = await authAdapter.auth.getSession();
-          if (fresh.session?.access_token) {
-            this.token = fresh.session.access_token;
-          } else {
-            this.token = null;
-            throw new Error('Session expired - user must log in again');
-          }
-        } catch (refreshError) {
-          console.error('❌ Token refresh error during authenticated request:', refreshError);
-          this.token = null;
-          throw new Error('Session expired - user must log in again');
-        }
-      } else {
-        // Update token
-        this.token = data.session.access_token;
-        console.log('✅ Using valid auth token for authenticated request');
-      }
+      // Update token (expiry handled in axios layer)
+      this.token = data.session.access_token;
+      console.log('✅ Using auth token for authenticated request');
       
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
@@ -705,9 +665,11 @@ class ApiClient {
 
   // New Dara ID methods
   async joinGameWithDaraId(gamePin: string, daraId: string, passcode: string) {
+    // For backend compatibility: send phone + password instead of name
+    const payload = { gamePin, phone: daraId, password: passcode } as const;
     return this.request<ApiResponse>('/api/participants/join', {
       method: 'POST',
-      body: JSON.stringify({ gamePin, daraId, passcode }),
+      body: JSON.stringify(payload),
     });
   }
 

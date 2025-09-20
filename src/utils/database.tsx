@@ -1,19 +1,21 @@
 // Lightweight local auth utilities replacing Supabase for frontend usage
 
-const TOKEN_KEY = 'dg_jwt_token';
-const TOKEN_EXP_KEY = 'dg_jwt_expires';
+const TOKEN_KEY = 'dg_token';
+const TOKEN_EXP_KEY = 'dg_token_exp'; // milliseconds
 const API_BASE = import.meta.env.VITE_API_URL || `http://localhost:3001`;
 
 type Session = {
   access_token: string;
-  expires_at: number; // epoch seconds
+  expires_at: number; // epoch seconds (compat only)
 };
 
-function setToken(token: string, ttlSeconds: number = 24 * 60 * 60) {
+function setToken(token: string, expiresAtMs?: number) {
   try {
-    const expiresAt = Math.floor(Date.now() / 1000) + ttlSeconds;
+    const expMs = typeof expiresAtMs === 'number' && isFinite(expiresAtMs)
+      ? expiresAtMs
+      : Date.now() + 24 * 60 * 60 * 1000;
     localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(TOKEN_EXP_KEY, String(expiresAt));
+    localStorage.setItem(TOKEN_EXP_KEY, String(expMs));
   } catch {}
 }
 
@@ -22,9 +24,9 @@ function getToken(): string | null {
     const token = localStorage.getItem(TOKEN_KEY);
     const expStr = localStorage.getItem(TOKEN_EXP_KEY);
     if (!token || !expStr) return null;
-    const now = Math.floor(Date.now() / 1000);
-    const expiresAt = parseInt(expStr, 10);
-    if (Number.isFinite(expiresAt) && expiresAt > now) return token;
+    const nowMs = Date.now();
+    const expMs = parseInt(expStr, 10);
+    if (Number.isFinite(expMs) && expMs > nowMs) return token;
     // expired
     clearToken();
     return null;
@@ -44,7 +46,8 @@ function getLocalSession(): Session | null {
   const token = getToken();
   if (!token) return null;
   const expStr = localStorage.getItem(TOKEN_EXP_KEY);
-  const expires_at = expStr ? parseInt(expStr, 10) : Math.floor(Date.now() / 1000) + 3600;
+  const expMs = expStr ? parseInt(expStr, 10) : (Date.now() + 3600 * 1000);
+  const expires_at = Math.floor(expMs / 1000);
   return { access_token: token, expires_at };
 }
 
@@ -60,7 +63,8 @@ export const signInWithPassword = async (credentials: { email: string; password:
   }
   const json = await resp.json();
   const token = json?.data?.token || json?.token;
-  if (token) setToken(token);
+  const expiresAt = json?.data?.expiresAt || json?.expiresAt; // ms
+  if (token) setToken(token, expiresAt);
   return { data: { session: getLocalSession() }, error: null } as const;
 };
 
@@ -81,7 +85,8 @@ export const signUp = async (credentials: {
   }
   const json = await resp.json();
   const token = json?.data?.token || json?.token;
-  if (token) setToken(token);
+  const expiresAt = json?.data?.expiresAt || json?.expiresAt; // ms
+  if (token) setToken(token, expiresAt);
   return { data: { session: getLocalSession() }, error: null } as const;
 };
 

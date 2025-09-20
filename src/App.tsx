@@ -374,7 +374,7 @@ function AppContent() {
         
         // If we get here, validation failed
         console.log('❌ Profile validation failed, clearing session');
-        await signOut();
+        await authAdapter.auth.signOut();
         apiClient.clearToken();
         
       } catch (error) {
@@ -390,7 +390,7 @@ function AppContent() {
           console.log('🌐 Network error during validation, clearing session');
         }
         
-        await signOut();
+        await authAdapter.auth.signOut();
         apiClient.clearToken();
       }
     } catch (error) {
@@ -399,7 +399,7 @@ function AppContent() {
       
       // Clear any potentially corrupted session
       try {
-        await signOut();
+        await authAdapter.auth.signOut();
         apiClient.clearToken();
       } catch (clearError) {
         console.warn('⚠️ Error clearing session during error handling:', clearError);
@@ -1524,7 +1524,7 @@ function AppContent() {
     // Set up API token and load data in background (non-blocking)
     setTimeout(async () => {
       try {
-        const { data, error } = await getSession();
+        const { data, error } = await authAdapter.auth.getSession();
         if (!error && data.session?.access_token) {
           apiClient.setToken(data.session.access_token);
           console.log('API token configured after login');
@@ -1580,7 +1580,7 @@ function AppContent() {
 
   const handleLogout = async () => {
     try {
-      await signOut();
+      await authAdapter.auth.signOut();
       apiClient.clearToken();
       setUserData(null);
       setUserRole(null);

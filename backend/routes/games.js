@@ -37,56 +37,68 @@ router.post('/sessions', authenticateToken, [
 	body('questions').optional().isArray()
 ], async (req, res) => {
 	try {
+		console.log('🎮 Creating game session - req.teacher:', req.teacher ? { id: req.teacher.id, email: req.teacher.email } : 'undefined');
+		
 		const validation = handleValidation(req, res);
 		if (validation) return validation;
 
 		const { quizId } = req.body;
+		const teacherId = (req.user && req.user.teacherId) || (req.teacher && req.teacher.id);
+		
+		console.log('🎮 Teacher ID resolved:', teacherId);
+		console.log('🎮 Quiz ID from request:', quizId);
 
-    // Verify quiz exists and belongs to the teacher
+		if (!teacherId) {
+			console.error('❌ No teacher ID found in request');
+			return res.status(401).json({ success: false, error: 'Unauthorized: missing teacherId' });
+		}
+
+		// Verify quiz exists and belongs to the teacher
+		console.log('🔍 Checking quiz existence for teacher...');
 		const quizResult = await pool.query(
 			'SELECT id, title, questions FROM quizzes WHERE id = $1 AND teacher_id = $2',
-			[quizId, req.teacher.id]
+			[quizId, teacherId]
 		);
+		
+		console.log('🔍 Quiz query result:', { rowCount: quizResult.rowCount, rows: quizResult.rows.length });
+		
 		if (quizResult.rows.length === 0) {
+			console.error('❌ Quiz not found or not owned by teacher:', { quizId, teacherId });
 			return res.status(404).json({ success: false, error: 'Quiz not found' });
 		}
+		
 		const quiz = quizResult.rows[0];
 		const totalQuestions = Array.isArray(quiz.questions) ? quiz.questions.length : (quiz.questions?.length || 0);
+		console.log('📊 Quiz questions count:', totalQuestions);
 
 		// Generate unique game PIN using DB function
+		console.log('🎲 Generating game PIN...');
 		const pinResult = await pool.query('SELECT generate_game_pin() AS pin');
 		const gamePin = pinResult.rows[0].pin;
+		console.log('🎲 Generated PIN:', gamePin);
 
 		// Create session
+		console.log('💾 Creating game session...');
 		const insertResult = await pool.query(
 			`INSERT INTO game_sessions (quiz_id, teacher_id, game_pin, status, current_question, total_questions, started_at, ended_at)
 			 VALUES ($1, $2, $3, 'waiting', 0, $4, NULL, NULL)
-			 RETURNING id, quiz_id, teacher_id, game_pin, status, current_question, total_questions, started_at, ended_at, created_at`,
-			[quiz.id, req.teacher.id, gamePin, totalQuestions]
+			 RETURNING id, game_pin`,
+			[quiz.id, teacherId, gamePin, totalQuestions]
 		);
 
 		const session = insertResult.rows[0];
-		return res.status(201).json({
-			success: true,
-			data: {
-				gameSession: {
-					id: session.id,
-					quizId: session.quiz_id,
-					quizTitle: quiz.title,
-					gamePin: session.game_pin,
-					status: session.status,
-					currentQuestion: session.current_question,
-					totalQuestions: session.total_questions,
-					startedAt: session.started_at,
-					endedAt: session.ended_at,
-					createdAt: session.created_at
-				}
-			},
-			message: 'Game session created successfully'
-		});
+		console.log('✅ Game session created successfully:', { sessionId: session.id, gamePin: session.game_pin });
+		
+		return res.status(201).json({ success: true, gamePin: session.game_pin, sessionId: session.id });
 	} catch (error) {
-		console.error('Create game session error:', error);
-		return res.status(500).json({ success: false, error: 'Internal server error' });
+		console.error('❌ Create game session error:', error);
+		console.error('❌ Error details:', {
+			message: error.message,
+			code: error.code,
+			detail: error.detail,
+			hint: error.hint
+		});
+		return res.status(400).json({ success: false, error: `Failed to create game: ${error.message}` });
 	}
 });
 
@@ -143,44 +155,47 @@ router.get('/:id', [param('id').isUUID()], async (req, res) => {
 });
 
 // GET /api/games/check/:gamePin - get session by PIN (public)
-router.get('/check/:gamePin', [param('gamePin').isLength({ min: 6, max: 6 })], async (req, res) => {
+router.get('/check/:gamePin', async (req, res) => {
 	try {
-		const validation = handleValidation(req, res);
-		if (validation) return validation;
+    // Normalize and validate PIN: allow digits with optional spaces/formatting
+    const raw = String(req.params.gamePin || '').trim();
+    const digitsOnly = raw.replace(/\D/g, '');
+    const pinParam = digitsOnly.padStart(6, '0').slice(-6);
+    if (digitsOnly.length === 0 || pinParam.length !== 6) {
+      return res.status(400).json({ success: false, error: 'Invalid PIN' });
+    }
 
-		const { gamePin } = req.params;
 		const sessionResult = await pool.query(
 			`SELECT gs.id, gs.quiz_id, gs.teacher_id, gs.game_pin, gs.status, gs.current_question, gs.total_questions, gs.started_at, gs.ended_at, gs.created_at,
-			        q.title AS quiz_title
+        q.title AS quiz_title
 			 FROM game_sessions gs
 			 JOIN quizzes q ON gs.quiz_id = q.id
-			 WHERE gs.game_pin = $1`,
-			[gamePin]
+     WHERE gs.game_pin = $1`,
+			[pinParam]
 		);
-		if (sessionResult.rows.length === 0) {
-			return res.status(404).json({ success: false, error: 'Game session not found' });
+    if (sessionResult.rows.length === 0) {
+			return res.status(404).json({ success: false, error: 'Game not found' });
 		}
-		const s = sessionResult.rows[0];
-		return res.json({
-			success: true,
-			data: {
-				gameSession: {
-					id: s.id,
-					quizId: s.quiz_id,
-					quizTitle: s.quiz_title,
-					gamePin: s.game_pin,
-					status: s.status,
-					currentQuestion: s.current_question,
-					totalQuestions: s.total_questions,
-					startedAt: s.started_at,
-					endedAt: s.ended_at,
-					createdAt: s.created_at
-				}
-			}
-		});
+    const s = sessionResult.rows[0];
+    if (s.status !== 'waiting' && s.status !== 'active') {
+      return res.status(400).json({ success: false, error: 'Game is not joinable' });
+    }
+		const session = {
+			id: s.id,
+			pin: Number(s.game_pin),
+			quizId: s.quiz_id,
+			status: s.status,
+			quizTitle: s.quiz_title,
+			currentQuestion: s.current_question,
+			totalQuestions: s.total_questions,
+			startedAt: s.started_at,
+			endedAt: s.ended_at,
+			createdAt: s.created_at
+		};
+		return res.json({ success: true, session, data: { gameSession: session } });
 	} catch (error) {
 		console.error('Check game by PIN error:', error);
-		return res.status(500).json({ success: false, error: 'Internal server error' });
+		return res.status(500).json({ success: false, error: 'Server error' });
 	}
 });
 

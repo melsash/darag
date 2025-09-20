@@ -1,8 +1,17 @@
 const jwt = require('jsonwebtoken');
 const pool = require('../config/database');
 
+// Enforce a single source of truth for JWT secret and expiry
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  console.error('FATAL: JWT_SECRET is missing in environment');
+  process.exit(1);
+}
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
+
 const authenticateToken = async (req, res, next) => {
   const authHeader = req.headers['authorization'];
+  console.log('🔐 Incoming Authorization header:', authHeader || '<none>');
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
 
   if (!token) {
@@ -13,11 +22,19 @@ const authenticateToken = async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    
+    // Log decoded payload (unverified) for debugging exp/iat
+    const preview = jwt.decode(token);
+    if (preview) {
+      console.log('🔍 JWT decoded (unverified):', { iat: preview.iat, exp: preview.exp });
+    }
+
+    console.log('🔐 Verifying JWT with configured secret (len=%d)', JWT_SECRET.length);
+    const decoded = jwt.verify(token, JWT_SECRET);
+    console.log('✅ JWT verified:', { teacherId: decoded.teacherId, iat: decoded.iat, exp: decoded.exp });
+
     // Verify teacher still exists in database
     const result = await pool.query(
-      'SELECT id, email, name, school FROM teachers WHERE id = $1',
+      'SELECT id, email, name FROM teachers WHERE id = $1',
       [decoded.teacherId]
     );
 
@@ -31,23 +48,21 @@ const authenticateToken = async (req, res, next) => {
     req.teacher = result.rows[0];
     next();
   } catch (error) {
-    console.error('JWT verification error:', error);
+    console.error('❌ JWT verification failed:', error && error.message ? error.message : error);
     return res.status(401).json({ 
       success: false, 
-      error: 'Invalid or expired token' 
+      error: 'INVALID_TOKEN',
+      message: error && error.message ? error.message : 'Invalid or expired token'
     });
   }
 };
 
 const generateToken = (teacherId) => {
-  const secret = process.env.JWT_SECRET || 'dev_insecure_secret_change_me';
-  if (!process.env.JWT_SECRET) {
-    console.warn('JWT_SECRET is not set. Using an insecure default secret for development.');
-  }
+  console.log('🔐 Signing JWT with configured secret (len=%d), expiresIn=%s', JWT_SECRET.length, JWT_EXPIRES_IN);
   return jwt.sign(
     { teacherId },
-    secret,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN }
   );
 };
 

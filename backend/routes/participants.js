@@ -1,13 +1,26 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
+const bcrypt = require('bcryptjs');
 const pool = require('../config/database');
+const { authenticateStudentToken } = require('../middleware/studentAuth');
 
 const router = express.Router();
 
-// Join game (public endpoint - no auth required)
-router.post('/join', [
-  body('gamePin').isLength({ min: 6, max: 6 }),
-  body('name').trim().isLength({ min: 1, max: 255 }),
+// Helper to check if a column exists on a table
+async function hasColumn(tableName, columnName) {
+  const col = await pool.query(
+    `SELECT 1 FROM information_schema.columns WHERE table_name = $1 AND column_name = $2 LIMIT 1`,
+    [tableName, columnName]
+  );
+  return col.rowCount > 0;
+}
+
+// Join game (public endpoint - student auth optional)
+router.post('/join', authenticateStudentToken, [
+  body('pin').optional().isInt({ min: 0 }).toInt(),
+  body('gamePin').optional().isLength({ min: 6, max: 6 }),
+  body('phone').optional().isString().isLength({ min: 5 }),
+  body('password').optional().isString().isLength({ min: 3 }),
   body('avatar').optional().trim()
 ], async (req, res) => {
   try {
@@ -20,19 +33,99 @@ router.post('/join', [
       });
     }
 
-    const { gamePin, name, avatar = '👤' } = req.body;
+    console.log('🎮 Join game request - student auth:', req.student ? { id: req.student.id, daraId: req.student.dara_id } : 'anonymous');
+
+    // Accept both pin and gamePin for compatibility
+    const pinParam = typeof req.body.pin === 'number' ? String(req.body.pin).padStart(6, '0') : req.body.gamePin;
+    const { phone, password, avatar = '👤' } = req.body;
+
+    // If student is authenticated via JWT, use their data
+    let student = req.student;
+    let resolvedName = 'Guest';
+    let studentId = null;
+
+    if (student) {
+      // Authenticated student - use their data
+      resolvedName = `${student.first_name} ${student.last_name}`.trim();
+      studentId = student.id;
+      console.log('✅ Using authenticated student data:', { studentId, name: resolvedName });
+    } else if (phone && password) {
+      // Anonymous user trying to authenticate with phone/password
+      console.log('🔍 Anonymous user attempting phone/password authentication...');
+      
+      // Normalize phone number: strip non-digits, ensure +7 prefix
+      let phoneDigits = String(phone || '').replace(/\D/g, '');
+      if (phoneDigits.startsWith('8')) {
+        phoneDigits = '7' + phoneDigits.slice(1);
+      }
+      if (!phoneDigits.startsWith('7')) {
+        phoneDigits = '7' + phoneDigits;
+      }
+      const normalizedPhone = '+' + phoneDigits;
+
+      // Resolve students table column names for compatibility
+      const hasPhoneNumber = await hasColumn('students', 'phone_number');
+      const phoneCol = hasPhoneNumber ? 'phone_number' : ((await hasColumn('students', 'phone')) ? 'phone' : null);
+      const passCol = (await hasColumn('students', 'passcode_hash')) ? 'passcode_hash' : ((await hasColumn('students', 'password_hash')) ? 'password_hash' : ((await hasColumn('students', 'password')) ? 'password' : null));
+      const hasNameCol = await hasColumn('students', 'name');
+      const hasFirstCol = await hasColumn('students', 'first_name');
+      const hasLastCol = await hasColumn('students', 'last_name');
+
+      if (!phoneCol || !passCol) {
+        return res.status(500).json({ success: false, error: 'Students table is missing required columns' });
+      }
+
+      // Find student by phone (normalize to digits-only for robust matching)
+      let selectFields = 'id';
+      if (hasNameCol) selectFields += ', name';
+      if (hasFirstCol) selectFields += ', first_name';
+      if (hasLastCol) selectFields += ', last_name';
+      selectFields += `, ${passCol} AS password_hash`;
+
+      let studentQuery;
+      let studentParams;
+      if (hasPhoneNumber && phoneCol === 'phone_number') {
+        // Compare normalized phone numbers: strip non-digits from both sides
+        studentQuery = `SELECT ${selectFields} FROM students WHERE regexp_replace(phone_number, '\\D', '', 'g') = regexp_replace($1, '\\D', '', 'g') LIMIT 1`;
+        studentParams = [normalizedPhone];
+      } else {
+        studentQuery = `SELECT ${selectFields} FROM students WHERE ${phoneCol} = $1 LIMIT 1`;
+        studentParams = [normalizedPhone];
+      }
+      const studentRes = await pool.query(studentQuery, studentParams);
+
+      if (studentRes.rows.length === 0) {
+        return res.status(401).json({ success: false, error: 'Invalid phone or password' });
+      }
+
+      const foundStudent = studentRes.rows[0];
+      const passwordOk = await bcrypt.compare(password, String(foundStudent.password_hash));
+      if (!passwordOk) {
+        return res.status(401).json({ success: false, error: 'Invalid phone or password' });
+      }
+
+      resolvedName = foundStudent.name || [foundStudent.first_name, foundStudent.last_name].filter(Boolean).join(' ').trim() || 'Student';
+      studentId = foundStudent.id;
+      console.log('✅ Anonymous user authenticated:', { studentId, name: resolvedName });
+    } else {
+      // Completely anonymous user
+      console.log('👤 Anonymous guest joining game');
+    }
+
+    // Validate pin
+    const pinNum = parseInt(pinParam, 10);
+    if (!pinParam || !Number.isFinite(pinNum) || pinParam.length !== 6) {
+      return res.status(400).json({ success: false, error: 'Invalid PIN' });
+    }
 
     // Check if game session exists and is waiting
     const sessionResult = await pool.query(
-      'SELECT id, status FROM game_sessions WHERE game_pin = $1',
-      [gamePin]
+      `SELECT id, quiz_id, status FROM game_sessions WHERE game_pin = $1 AND status IN ('waiting','active')`,
+      [pinParam]
     );
 
     if (sessionResult.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        error: 'Game not found'
-      });
+      return res.status(404).json({ success: false, error: 'Game not found' });
     }
 
     const session = sessionResult.rows[0];
@@ -44,37 +137,84 @@ router.post('/join', [
       });
     }
 
+
+    // Get quiz questions count
+    const quizResult = await pool.query(
+      'SELECT questions FROM quizzes WHERE id = $1',
+      [session.quiz_id]
+    );
+    const questionsCount = quizResult.rows.length > 0 ? 
+      (Array.isArray(quizResult.rows[0].questions) ? quizResult.rows[0].questions.length : 0) : 0;
+
     // Check if participant already exists with same name in this session
     const existingParticipant = await pool.query(
-      'SELECT id FROM participants WHERE session_id = $1 AND name = $2',
-      [session.id, name]
+      `SELECT id, name, joined_at FROM participants WHERE session_id = $1 AND name = $2 ORDER BY joined_at DESC LIMIT 1`,
+      [session.id, resolvedName]
     );
-
-    if (existingParticipant.rows.length > 0) {
-      return res.status(409).json({
-        success: false,
-        error: 'Name already taken in this game'
-      });
-    }
 
     // Create participant
-    const participantResult = await pool.query(
-      'INSERT INTO participants (session_id, name, avatar) VALUES ($1, $2, $3) RETURNING *',
-      [session.id, name, avatar]
-    );
+    let participant;
+    if (existingParticipant.rows.length > 0) {
+      participant = existingParticipant.rows[0];
+      console.log('🔄 Using existing participant:', { participantId: participant.id, name: participant.name });
+    } else {
+      // Include student_id if column exists for better linkage
+      const hasParticipantStudentId = await hasColumn('participants', 'student_id');
+      let insertSql, insertParams;
+      if (hasParticipantStudentId && studentId) {
+        insertSql = 'INSERT INTO participants (session_id, name, avatar, student_id) VALUES ($1, $2, $3, $4) RETURNING *';
+        insertParams = [session.id, resolvedName, avatar, studentId];
+        console.log('👤 Creating participant with student_id:', { studentId, name: resolvedName });
+      } else {
+        insertSql = 'INSERT INTO participants (session_id, name, avatar) VALUES ($1, $2, $3) RETURNING *';
+        insertParams = [session.id, resolvedName, avatar];
+        console.log('👤 Creating anonymous participant:', { name: resolvedName });
+      }
+      const participantResult = await pool.query(insertSql, insertParams);
+      participant = participantResult.rows[0];
+      console.log('✅ Participant created:', { participantId: participant.id, name: participant.name });
+    }
 
-    const participant = participantResult.rows[0];
+    // Prepare response data
+    const responseData = {
+      participantId: participant.id,
+      firstName: student ? student.first_name || 'Student' : 'Guest',
+      lastName: student ? student.last_name || '' : '',
+      avatarUrl: participant.avatar,
+      rejoin: existingParticipant.rows.length > 0,
+      gameSession: {
+        id: session.id,
+        pin: Number(pinParam),
+        quizId: session.quiz_id,
+        status: session.status,
+        questionsCount: questionsCount
+      }
+    };
+
+    // Add student info if authenticated
+    if (student) {
+      responseData.studentId = student.id;
+      responseData.daraId = student.dara_id;
+    }
+
+    console.log('✅ Join game response prepared:', { 
+      participantId: responseData.participantId,
+      studentId: responseData.studentId || 'anonymous',
+      rejoin: responseData.rejoin 
+    });
 
     res.status(201).json({
       success: true,
-      data: {
-        participantId: participant.id,
-        name: participant.name,
-        avatar: participant.avatar,
-        score: participant.score,
-        joinedAt: participant.joined_at
+      data: responseData,
+      participant: {
+        id: participant.id,
+        name: resolvedName
       },
-      message: 'Successfully joined the game'
+      session: {
+        id: session.id,
+        pin: Number(pinParam),
+        quizId: session.quiz_id
+      }
     });
 
   } catch (error) {

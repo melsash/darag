@@ -96,7 +96,8 @@ router.post('/register', [
 
 // Login teacher
 router.post('/login', [
-  body('email').isEmail().normalizeEmail(),
+  body('email').optional().isEmail().normalizeEmail(),
+  body('phone').optional(),
   body('password').notEmpty()
 ], async (req, res) => {
   try {
@@ -109,24 +110,42 @@ router.post('/login', [
       });
     }
 
-    const { email, password } = req.body;
+    const { email, password, phone } = req.body;
 
-    // Find teacher
-    const result = await pool.query(
-      'SELECT id, email, password, name, created_at FROM teachers WHERE email = $1',
-      [email]
-    );
+    let teacher = null;
+    // Priority: email
+    if (email) {
+      const byEmail = await pool.query(
+        'SELECT id, email, password, name FROM teachers WHERE email = $1 LIMIT 1',
+        [email]
+      );
+      if (byEmail.rows.length > 0) {
+        teacher = byEmail.rows[0];
+      }
+    }
 
-    if (result.rows.length === 0) {
+    // Fallback: phone (if column exists)
+    if (!teacher && phone) {
+      const phoneColumnExists = await hasColumn('teachers', 'phone');
+      if (phoneColumnExists) {
+        const byPhone = await pool.query(
+          'SELECT id, email, password, name FROM teachers WHERE phone = $1 LIMIT 1',
+          [phone]
+        );
+        if (byPhone.rows.length > 0) {
+          teacher = byPhone.rows[0];
+        }
+      }
+    }
+
+    if (!teacher) {
       return res.status(401).json({
         success: false,
         error: 'Invalid email or password'
       });
     }
 
-    const teacher = result.rows[0];
-
-    // Verify password
+    // Verify password using bcrypt
     const isValidPassword = await bcrypt.compare(password, teacher.password);
     if (!isValidPassword) {
       return res.status(401).json({
@@ -135,23 +154,14 @@ router.post('/login', [
       });
     }
 
-    const token = generateToken(teacher.id);
-    const decoded = jwt.decode(token);
-    const expiresAt = decoded && decoded.exp ? decoded.exp * 1000 : null;
+    // Create JWT with configured secret and expiry
+    const token = jwt.sign(
+      { teacherId: teacher.id, email: teacher.email },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+    );
 
-    res.json({
-      success: true,
-      data: {
-        teacher: {
-          id: teacher.id,
-          email: teacher.email,
-          name: teacher.name
-        },
-        token,
-        expiresAt
-      }
-    });
-
+    return res.json({ success: true, token });
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({

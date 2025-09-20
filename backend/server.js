@@ -11,6 +11,7 @@ const authRoutes = require('./routes/auth');
 const quizRoutes = require('./routes/quizzes');
 const gameRoutes = require('./routes/games');
 const participantRoutes = require('./routes/participants');
+const studentRoutes = require('./routes/students');
 
 // Import database
 const pool = require('./config/database');
@@ -49,15 +50,31 @@ app.use(express.urlencoded({ extended: true }));
 
 // Rate limiting
 const limiter = rateLimit({
-  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 minutes
-  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100, // limit each IP to 100 requests per windowMs
+  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: {
     success: false,
     error: 'Too many requests from this IP, please try again later.'
   }
 });
 
-app.use('/api', limiter);
+// Apply limiter to /api except high-frequency GET endpoints
+app.use('/api', (req, res, next) => {
+  const isGet = req.method === 'GET';
+  const path = req.path || '';
+  const exemptGet = isGet && (
+    path.startsWith('/games/') ||
+    path.startsWith('/participants/leaderboard/')
+  );
+
+  if (exemptGet) {
+    return next();
+  }
+
+  return limiter(req, res, next);
+});
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -71,6 +88,7 @@ app.get('/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/students', studentRoutes);
 app.use('/api/quizzes', quizRoutes);
 app.use('/api/games', gameRoutes);
 app.use('/api/participants', participantRoutes);
